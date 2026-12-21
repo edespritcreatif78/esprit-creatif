@@ -1,0 +1,997 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#8B6F47">
+<title>Ghosty — assistant vocal</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg, #8B6F47 0%, #A0826D 100%);
+    color: #333;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 16px 32px;
+  }
+  header { text-align: center; color: #fff; margin-bottom: 8px; }
+  header h1 { margin: 0; font-size: 1.7rem; letter-spacing: 1px; }
+  header p { margin: 4px 0 0; opacity: .9; font-size: .95rem; }
+
+  /* --- Scène Ghosty : pensée comme le futur écran rond de l'ESP32 --- */
+  .stage {
+    width: min(78vw, 340px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 38%, #ffffff 0%, #ffffff 68%, #f4f6f8 100%);
+    box-shadow: 0 14px 34px rgb(0 0 0 / 30%), inset 0 0 0 6px rgb(255 255 255 / 55%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin: 14px 0 6px;
+    position: relative;
+    overflow: hidden;
+    transition: box-shadow .35s ease;
+  }
+  .stage.listening { box-shadow: 0 0 0 6px rgb(255 255 255 / 35%), 0 0 44px 10px rgb(255 214 150 / 85%); }
+  .stage.thinking  { box-shadow: 0 0 0 6px rgb(255 255 255 / 30%), 0 0 34px 6px rgb(190 220 255 / 80%); }
+  .stage.speaking  { box-shadow: 0 0 0 6px rgb(255 255 255 / 35%), 0 0 44px 10px rgb(255 190 205 / 85%); }
+  .stage.sleeping { filter: saturate(.75) brightness(.94); box-shadow: 0 8px 24px rgb(0 0 0 / 24%), inset 0 0 0 6px rgb(255 255 255 / 40%); }
+  .stage-image { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transition:opacity .45s ease; pointer-events:none; }
+  .stage.showing-image .stage-image { opacity:1; }
+  .stage.showing-image .face, .stage.showing-image .zzz { opacity:0; }
+  .face { transition:opacity .35s ease; }
+  .boot-overlay { position:absolute; inset:0; background:#000; opacity:0; pointer-events:none; }
+  .stage.booting .boot-overlay { opacity:1; animation: bootFade 4.2s ease-in-out forwards; }
+  .boot-svg { position:absolute; inset:0; width:100%; height:100%; }
+  .boot-eye { transform-origin:center; transform-box:fill-box; transition:transform .13s ease-in; }
+  .boot-svg.blinking .boot-eye { transform:scaleY(.08); }
+  .stage.booting .face { animation:none; }
+  .stage.booting .face, .stage.booting .zzz { opacity:0; }
+  @keyframes bootFade { 0%,95%{opacity:1} 100%{opacity:0} }
+  .stage.confirming { box-shadow: 0 0 0 6px rgb(255 255 255 / 35%), 0 0 44px 10px rgb(255 230 170 / 90%); }
+  .zzz { position:absolute; top:10%; right:12%; font-weight:800; color:#8B6F47; opacity:0; pointer-events:none; }
+  .zzz span { display:block; line-height:.95; }
+  .zzz .z1 { font-size:.85rem; margin-left:0; }
+  .zzz .z2 { font-size:1.2rem; margin-left:14px; margin-top:-4px; }
+  .zzz .z3 { font-size:1.65rem; margin-left:32px; margin-top:-6px; }
+  .stage.sleeping .zzz { opacity:.85; animation: zzz 3.4s ease-in-out infinite; }
+  @keyframes zzz { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+  .yawn { opacity:0; transform-origin:center; transform-box:fill-box; }
+  .stage.yawning .yawn { opacity:1; animation: yawn 1.6s ease-in-out; }
+  .stage.yawning .mouth { opacity:0; }
+  @keyframes yawn { 0%{transform:scale(.25)} 45%{transform:scale(1)} 75%{transform:scale(1)} 100%{transform:scale(.35)} }
+  .lid { opacity:0; transition:opacity .25s ease; }
+  .stage.sleeping .eye { animation:none; opacity:0; }
+  .stage.sleeping .lid { opacity:1; }
+  .stage.sleeping .face { animation: float 5.5s ease-in-out infinite; }
+  .stage.sleeping .mouth { transform: scale(.72); }
+  .stage.confirming .face .eye { animation:none; transform:scale(1.08); }
+  .confirm-panel { display:none; gap:14px; margin-top:14px; }
+  .confirm-panel.show { display:flex; }
+  .confirm-panel button { min-width:118px; padding:15px 22px; border-radius:16px; border:none; font:inherit; font-size:1.12rem; font-weight:800; cursor:pointer; box-shadow:0 7px 18px rgb(0 0 0 / 24%); }
+  .confirm-panel .yes { background:#4d7c4d; color:#fff; }
+  .confirm-panel .no { background:#fdf9f3; color:#7a3b3b; border:2px solid #d8b4b4; }
+  .settings select { width:100%; padding:11px 13px; border-radius:12px; border:1px solid #d8c8ab; font:inherit; background:#fff; }
+
+  /* Le regard seul, repris de l'avatar : petits yeux ronds brillants, joues roses, sourire. Le corps, ce sera l'objet lui-même. */
+  .face { width: 96%; animation: float 3.2s ease-in-out infinite; }
+  @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+  .face .eye { transform-origin: center; transform-box: fill-box; animation: blink 4.6s infinite; transition: translate .18s ease-out; }
+  @keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.08); } }
+  .stage.thinking .face { animation: float 1.1s ease-in-out infinite; }
+  .stage.thinking .face .eye { animation: none; transform: translateY(-4px) scale(.94); }
+  .stage.listening .face .eye { animation: none; transform: scale(1.16); }
+  .mouth { transform-origin: center; transform-box: fill-box; transition: transform .12s ease; }
+  .stage.speaking .mouth { animation: talk .28s ease-in-out infinite alternate; }
+  @keyframes talk { from { transform: scaleY(.55); } to { transform: scaleY(1.5); } }
+
+  .status { margin-top: 14px; color: #fff; font-weight: 700; font-size: 1.05rem; min-height: 1.4em; text-align: center; }
+  .heard  { color: #fff; opacity: .85; font-size: .92rem; min-height: 1.3em; text-align: center; font-style: italic; margin-top: 2px; }
+
+  /* --- Contrôles --- */
+  .controls { display: flex; flex-direction: column; align-items: center; gap: 14px; width: min(560px, 100%); margin-top: 16px; }
+  #talkBtn {
+    width: 92px; height: 92px; border-radius: 50%; border: none; cursor: pointer;
+    background: #fdf9f3; font-size: 2.4rem; line-height: 1;
+    box-shadow: 0 8px 22px rgb(0 0 0 / 28%);
+    transition: transform .15s ease, background .2s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #talkBtn:active { transform: scale(.94); }
+  #talkBtn.recording { background: #ffd9d9; animation: pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgb(255 120 120 / 55%); } 50% { box-shadow: 0 0 0 18px rgb(255 120 120 / 0%); } }
+  .hint { color: #fff; font-size: .9rem; text-align: center; margin: 0; opacity: .95; }
+
+  .card {
+    width: min(560px, 100%);
+    background: #fdf9f3; border: 1px solid #e5d9c3; border-radius: 16px;
+    box-shadow: 0 5px 14px rgb(0 0 0 / 16%); padding: 16px; margin-top: 16px;
+  }
+  .card h2 { margin: 0 0 10px; color: #8B6F47; font-size: 1.05rem; text-align: center; }
+  #transcript { display: flex; flex-direction: column; gap: 8px; max-height: 300px; overflow-y: auto; }
+  .msg { padding: 9px 13px; border-radius: 14px; font-size: .97rem; line-height: 1.45; max-width: 88%; white-space: pre-wrap; word-break: break-word; }
+  .msg.me { align-self: flex-end; background: #8B6F47; color: #fff; border-bottom-right-radius: 4px; }
+  .msg.ghosty { align-self: flex-start; background: #fff; border: 1px solid #e5d9c3; border-bottom-left-radius: 4px; }
+  .msg.system { align-self: center; background: transparent; color: #786f61; font-size: .85rem; text-align: center; }
+  .confirm-row { display: flex; gap: 8px; align-self: flex-start; }
+  .confirm-row button { padding: 10px 18px; border-radius: 12px; border: none; cursor: pointer; font: inherit; font-weight: 700; }
+  .confirm-row .yes { background: #8B6F47; color: #fff; }
+  .confirm-row .no { background: #fff; color: #786f61; border: 1px solid #d8c8ab; }
+
+  form.ask { display: flex; gap: 8px; margin-top: 12px; }
+  form.ask input {
+    flex: 1; min-width: 0; padding: 12px 14px; border-radius: 12px;
+    border: 1px solid #d8c8ab; font: inherit; font-size: 1rem; background: #fff;
+  }
+  form.ask button, .settings button {
+    padding: 12px 18px; border-radius: 12px; border: none; cursor: pointer;
+    background: #8B6F47; color: #fff; font: inherit; font-weight: 700;
+  }
+  .settings label { display: block; font-size: .9rem; color: #786f61; margin: 10px 0 4px; }
+  .settings input[type="url"], .settings input[type="text"] {
+    width: 100%; padding: 11px 13px; border-radius: 12px; border: 1px solid #d8c8ab;
+    font: inherit; font-size: .95rem; background: #fff;
+  }
+  .settings .row { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: .95rem; }
+  .settings .row label { margin: 0; color: #333; font-size: .95rem; }
+  .settings button { margin-top: 14px; width: 100%; }
+  .settings .note { font-size: .85rem; color: #786f61; line-height: 1.5; margin: 10px 0 0; }
+  details.card summary { cursor: pointer; color: #8B6F47; font-weight: 700; text-align: center; list-style: none; }
+  details.card summary::-webkit-details-marker { display: none; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>Ghosty</h1>
+    <p>Ton petit fantôme assistant</p>
+  </header>
+
+  <div class="stage" id="stage" aria-live="polite">
+    <svg class="face" viewBox="0 0 220 170" role="img" aria-label="Le regard de Ghosty, repris de son avatar : petits yeux ronds brillants, joues roses et sourire">
+      <defs>
+        <filter id="blushBlur" x="-60%" y="-60%" width="220%" height="220%">
+          <feGaussianBlur stdDeviation="5"/>
+        </filter>
+        <radialGradient id="eyeShine" cx="38%" cy="32%" r="80%">
+          <stop offset="0%" stop-color="#4a4a55"/>
+          <stop offset="55%" stop-color="#17171d"/>
+          <stop offset="100%" stop-color="#050508"/>
+        </radialGradient>
+      </defs>
+      <ellipse cx="42" cy="108" rx="17" ry="11" fill="#ffb3c2" opacity=".65" filter="url(#blushBlur)"/>
+      <ellipse cx="178" cy="108" rx="17" ry="11" fill="#ffb3c2" opacity=".65" filter="url(#blushBlur)"/>
+      <g class="eye">
+        <circle cx="62" cy="78" r="16" fill="url(#eyeShine)"/>
+        <circle cx="68" cy="70" r="4" fill="#fff" opacity=".95"/>
+      </g>
+      <g class="eye">
+        <circle cx="158" cy="78" r="16" fill="url(#eyeShine)"/>
+        <circle cx="164" cy="70" r="4" fill="#fff" opacity=".95"/>
+      </g>
+      <path class="lid" d="M46 80 Q62 90 78 80" fill="none" stroke="#2b2b33" stroke-width="6" stroke-linecap="round"/>
+      <path class="lid" d="M142 80 Q158 90 174 80" fill="none" stroke="#2b2b33" stroke-width="6" stroke-linecap="round"/>
+      <ellipse class="yawn" cx="110" cy="118" rx="13" ry="16" fill="#7a4a4a"/><path class="mouth" d="M92 112 Q110 128 128 112" fill="none" stroke="#2b2b33" stroke-width="7" stroke-linecap="round"/>
+    </svg>
+    <img class="stage-image" id="stageImage" alt="Image générée par Ghosty">
+    <div class="boot-overlay" aria-hidden="true">
+      <svg class="boot-svg" id="bootSvg" viewBox="0 0 680 680" aria-hidden="true">
+        <g id="bootGhost">
+          <path id="bootBody" fill="#fff" d=""/>
+          <svg x="14" y="88" width="652" height="504" viewBox="0 0 220 170">
+            <defs>
+              <filter id="bootBlushBlur" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="5"/></filter>
+              <radialGradient id="bootEyeShine" cx="38%" cy="32%" r="80%">
+                <stop offset="0%" stop-color="#4a4a55"/><stop offset="55%" stop-color="#17171d"/><stop offset="100%" stop-color="#050508"/>
+              </radialGradient>
+            </defs>
+            <ellipse cx="42" cy="108" rx="17" ry="11" fill="#ffb3c2" opacity=".65" filter="url(#bootBlushBlur)"/>
+            <ellipse cx="178" cy="108" rx="17" ry="11" fill="#ffb3c2" opacity=".65" filter="url(#bootBlushBlur)"/>
+            <g class="boot-eye"><circle cx="62" cy="78" r="16" fill="url(#bootEyeShine)"/><circle cx="68" cy="70" r="4" fill="#fff" opacity=".95"/></g>
+            <g class="boot-eye"><circle cx="158" cy="78" r="16" fill="url(#bootEyeShine)"/><circle cx="164" cy="70" r="4" fill="#fff" opacity=".95"/></g>
+            <path d="M92 112 Q110 128 128 112" fill="none" stroke="#2b2b33" stroke-width="7" stroke-linecap="round"/>
+          </svg>
+        </g>
+      </svg>
+    </div>
+    <div class="zzz" aria-hidden="true"><span class="z3">Z</span><span class="z2">Z</span><span class="z1">Z</span></div>
+  </div>
+  <div class="status" id="status">Je t'écoute quand tu veux</div>
+  <div class="heard" id="heard"></div>
+  <div class="confirm-panel" id="confirmPanel" aria-label="Confirmation">
+    <button class="yes" id="confirmYes" type="button">✓ Oui</button>
+    <button class="no" id="confirmNo" type="button">✕ Non</button>
+  </div>
+
+  <div class="controls">
+    <div style="display:flex;gap:16px;align-items:center">
+      <button id="refBtn" type="button" aria-label="Joindre un dessin de référence" title="Joindre un dessin de référence" style="width:64px;height:64px;border-radius:50%;border:none;cursor:pointer;background:#fdf9f3;font-size:1.7rem;box-shadow:0 8px 22px rgb(0 0 0 / 28%)">🖼️</button>
+      <button id="talkBtn" type="button" aria-label="Parler à Ghosty">🎙️</button>
+      <img id="refPreview" alt="Dessin de référence joint" style="display:none;width:64px;height:64px;object-fit:cover;border-radius:50%;border:3px solid #fdf9f3;box-shadow:0 8px 22px rgb(0 0 0 / 28%)">
+    </div>
+    <input id="refInput" type="file" accept="image/*" hidden>
+    <p class="hint" id="hint">Touche le micro et parle, je m'arrête tout seul quand tu as fini.</p>
+  </div>
+
+  <section class="card" aria-label="Conversation">
+    <h2>Conversation</h2>
+    <div id="transcript"></div>
+    <form class="ask" id="askForm">
+      <input id="askInput" type="text" placeholder="Ou écris ta question ici…" autocomplete="off">
+      <button type="submit">Envoyer</button>
+    </form>
+  </section>
+
+  <details class="card settings">
+    <summary>⚙️ Réglages du cerveau</summary>
+    <label for="backendUrl">Adresse du backend Apps Script (URL /exec de ta web app)</label>
+    <input id="backendUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+    <label for="deviceToken">Jeton de l'appareil (optionnel, si ton backend le vérifie)</label>
+    <input id="deviceToken" type="text" placeholder="Un secret partagé entre la page et Apps Script" autocomplete="off">
+    <label for="sleepDelay">Mise en veille après inactivité</label>
+    <select id="sleepDelay">
+      <option value="30">30 secondes</option>
+      <option value="60">1 minute</option>
+      <option value="120">2 minutes</option>
+      <option value="300">5 minutes</option>
+      <option value="0">Jamais</option>
+    </select>
+    <div class="row">
+      <input id="voiceOn" type="checkbox" checked>
+      <label for="voiceOn">Ghosty répond à voix haute</label>
+    </div>
+    <button id="saveSettings" type="button">Enregistrer les réglages</button>
+    <p class="note">
+      Sans adresse de backend, Ghosty tourne en mode démo : il répète et répond
+      localement, juste pour tester le micro et la voix. Avec l'adresse, la page
+      envoie ta question en JSON à ton Apps Script, qui interroge Mammouth,
+      ton agenda et tes notes, puis renvoie la réponse. Ta clé API reste dans
+      Apps Script, jamais dans cette page. Les réglages sont gardés dans ce navigateur.
+    </p>
+  </details>
+
+<script>
+"use strict";
+
+/* ============================================================
+   Ghosty — squelette du front (micro + voix)
+   - Reconnaissance vocale : Web Speech API (fr-FR), si disponible.
+   - Repli : enregistrement micro (MediaRecorder) envoyé au backend
+     en base64, pour transcription côté serveur.
+   - Réponse vocale : synthèse vocale du navigateur (fr-FR).
+   - Backend attendu (Apps Script doPost) :
+       requête  : { question: "...", token: "...", audioBase64?: "...", mimeType?: "..." }
+       réponse  : { reponse: "..." }  (ou { answer: "..." } / { text: "..." })
+   ============================================================ */
+
+const stage = document.getElementById("stage");
+const statusEl = document.getElementById("status");
+const heardEl = document.getElementById("heard");
+const hintEl = document.getElementById("hint");
+const talkBtn = document.getElementById("talkBtn");
+const transcript = document.getElementById("transcript");
+const askForm = document.getElementById("askForm");
+let referenceImage = null;
+let referenceName = null;
+const refBtn = document.getElementById("refBtn");
+const refInput = document.getElementById("refInput");
+const refPreview = document.getElementById("refPreview");
+refBtn.addEventListener("click", () => refInput.click());
+refInput.addEventListener("change", () => {
+  const file = refInput.files && refInput.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const max = 1024;
+      const scale = Math.min(1, max / Math.max(img.width, img.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff"; // fond blanc : un PNG transparent ne doit pas devenir noir en JPEG
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      referenceImage = canvas.toDataURL("image/jpeg", 0.85);
+      referenceName = file.name || null;
+      refPreview.src = referenceImage;
+      refPreview.style.display = "block";
+      addMessage("system", "Dessin de référence joint. Demande maintenant ton rendu à Ghosty, à la voix ou par écrit.");
+      setState("idle", "Référence jointe, je t'écoute");
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+});
+refPreview.addEventListener("click", () => {
+  referenceImage = null;
+  referenceName = null;
+  refPreview.style.display = "none";
+  refInput.value = "";
+  addMessage("system", "Dessin de référence retiré.");
+});
+const askInput = document.getElementById("askInput");
+const backendUrlInput = document.getElementById("backendUrl");
+const deviceTokenInput = document.getElementById("deviceToken");
+const voiceOnInput = document.getElementById("voiceOn");
+const sleepDelayInput = document.getElementById("sleepDelay");
+const confirmPanel = document.getElementById("confirmPanel");
+
+const SETTINGS_KEY = "ghosty-front-settings";
+let settings = { backendUrl: "", deviceToken: "", voiceOn: true, sleepDelay: 60 };
+try { settings = Object.assign(settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}")); } catch (e) { /* réglages illisibles : on repart des valeurs par défaut */ }
+backendUrlInput.value = settings.backendUrl || "";
+deviceTokenInput.value = settings.deviceToken || "";
+voiceOnInput.checked = settings.voiceOn !== false;
+sleepDelayInput.value = String(settings.sleepDelay ?? 60);
+
+document.getElementById("saveSettings").addEventListener("click", () => {
+  settings.backendUrl = backendUrlInput.value.trim();
+  settings.deviceToken = deviceTokenInput.value.trim();
+  settings.voiceOn = voiceOnInput.checked;
+  settings.sleepDelay = Number(sleepDelayInput.value);
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  addMessage("system", settings.backendUrl
+    ? "Réglages enregistrés, Ghosty est branché sur ton backend."
+    : "Réglages enregistrés, Ghosty reste en mode démo.");
+  setState("idle", settings.backendUrl ? "Prêt, je t'écoute" : "Mode démo, touche le micro");
+});
+
+let sleepTimer = null;
+let currentState = "idle";
+let pendingAction = null;
+function scheduleSleep() {
+  clearTimeout(sleepTimer);
+  const delay = Number(settings.sleepDelay || 0);
+  if (!delay || pendingAction) return;
+  sleepTimer = setTimeout(() => {
+    if (currentState === "idle" && !pendingAction) setState("sleeping", "Ghosty dort… touche-le pour le réveiller");
+  }, delay * 1000);
+}
+function setState(state, text) {
+  currentState = state;
+  const showingImage = stage.classList.contains("showing-image");
+  stage.className = "stage" + (state === "idle" ? "" : " " + state) + (showingImage ? " showing-image" : "");
+  if (text) statusEl.textContent = text;
+  if (state === "idle") scheduleSleep(); else clearTimeout(sleepTimer);
+}
+const eyes = document.querySelectorAll(".face .eye");
+function lookAt(dx, dy) {
+  eyes.forEach(e => { e.style.translate = dx.toFixed(1) + "px " + dy.toFixed(1) + "px"; });
+}
+document.addEventListener("pointermove", event => {
+  if (currentState !== "idle" && currentState !== "confirming") return;
+  const r = stage.getBoundingClientRect();
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  const dx = Math.max(-1, Math.min(1, (event.clientX - cx) / (r.width * 1.4)));
+  const dy = Math.max(-1, Math.min(1, (event.clientY - cy) / (r.height * 1.4)));
+  lookAt(dx * 7, dy * 5);
+});
+setInterval(() => {
+  if (currentState !== "idle") return;
+  const glances = [[-7,0],[7,0],[-5,-3],[5,-3],[0,3],[0,0],[0,0]];
+  const g = glances[Math.floor(Math.random() * glances.length)];
+  lookAt(g[0], g[1]);
+  setTimeout(() => { if (currentState === "idle") lookAt(0,0); }, 900);
+}, 4200);
+function wakeUp() {
+  setState("yawning", "Ghosty se réveille doucement…");
+  lookAt(0,2);
+  setTimeout(() => lookAt(0,0), 900);
+  setTimeout(() => {
+    if (currentState === "yawning") setState("idle", "Je suis réveillé, je t'écoute quand tu veux");
+  }, 1700);
+}
+stage.addEventListener("click", () => {
+  if (currentState === "sleeping") wakeUp();
+});
+
+function addMessage(who, text) {
+  const div = document.createElement("div");
+  div.className = "msg " + who;
+  div.textContent = text;
+  transcript.appendChild(div);
+  transcript.scrollTop = transcript.scrollHeight;
+  return div;
+}
+
+/* ---------- Voix de Ghosty (synthèse) ---------- */
+function pickFrenchVoice() {
+  const voices = speechSynthesis.getVoices().filter(v => v.lang && v.lang.toLowerCase().startsWith("fr"));
+  return voices.find(v => /paul|thomas|nicolas|male|homme/i.test(v.name)) || voices[0] || null;
+}
+if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = () => {};
+
+function speak(text) {
+  return new Promise(resolve => {
+    if (!settings.voiceOn || !("speechSynthesis" in window) || !text) { resolve(); return; }
+    speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = "fr-FR";
+    const voice = pickFrenchVoice();
+    if (voice) utter.voice = voice;
+    utter.rate = 1.02;
+    utter.pitch = 1.15;
+    utter.onend = resolve;
+    utter.onerror = resolve;
+    setState("speaking", "Ghosty te répond…");
+    speechSynthesis.speak(utter);
+  });
+}
+
+/* ---------- Cerveau : backend Apps Script ou démo locale ---------- */
+async function askBrain(payload) {
+  if (!settings.backendUrl) return { text: demoAnswer(payload.question || ""), action: null, image: null };
+  // text/plain évite le préflight CORS qu'Apps Script ne sait pas gérer ;
+  // le corps reste du JSON, à lire avec JSON.parse(e.postData.contents).
+  const res = await fetch(settings.backendUrl, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(Object.assign({ token: settings.deviceToken || "" }, payload))
+  });
+  if (!res.ok) throw new Error("Backend injoignable (" + res.status + ")");
+  const data = await res.json();
+  const answer = data.reponse || data.answer || data.text || data.message;
+  if (!answer) throw new Error("Réponse du backend sans texte");
+  return { text: answer, action: data.action || null, image: data.image || null };
+}
+
+function demoAnswer(question) {
+  const q = question.toLowerCase();
+  if (!question) return "Je n'ai rien entendu, réessaie en parlant un peu plus près du micro.";
+  if (q.includes("bonjour") || q.includes("salut"))
+    return "Bonjour Edouardo ! Je suis en mode démo pour le moment, branche-moi sur ton Apps Script dans les réglages et je pourrai consulter ton agenda et tes notes.";
+  if (q.includes("agenda") || q.includes("rendez"))
+    return "En mode démo, je ne vois pas encore ton agenda. Dès que le backend Apps Script est branché, je pourrai te répondre pour de vrai.";
+  if (q.includes("heure"))
+    return "Il est " + new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) + ".";
+  return "Tu m'as dit : « " + question + " ». En mode démo, je sais surtout répéter. Branche le backend pour que je réfléchisse pour de vrai.";
+}
+
+let imageTimer = null;
+function showImageInCircle(src) {
+  const img = document.getElementById("stageImage");
+  img.src = /^(data:|https?:)/.test(src) ? src : "data:image/png;base64," + src;
+  stage.classList.add("showing-image");
+  clearTimeout(imageTimer);
+  imageTimer = setTimeout(hideImageInCircle, 30000);
+}
+function hideImageInCircle() {
+  stage.classList.remove("showing-image");
+  clearTimeout(imageTimer);
+}
+stage.addEventListener("click", () => {
+  if (stage.classList.contains("showing-image")) hideImageInCircle();
+});
+
+
+/* ---------- Minuteurs et chrono de production ----------
+   Minuteurs : « minuteur 20 minutes pour le séchage », « minuteur laser 45 minutes ».
+   Chrono projet : « commence le chrono arbre de vie », « pause », « reprends »,
+   « termine le chrono » -> la session part dans Drive (temps-production.csv).
+   Les pauses ne comptent pas : seuls les temps d'intervention sont additionnés,
+   comme dans ton guide tarifaire. */
+const minuteurs = [];
+let chronos = []; // [{ projet, etape, debut, pointage, accumule, enPause }]
+try {
+  const ancien = JSON.parse(localStorage.getItem("ghosty-chrono") || "null");
+  if (Array.isArray(ancien)) chronos = ancien;
+  else if (ancien) chronos = [ancien];
+} catch (e) {}
+chronos.forEach(chrono => { if (chrono && !chrono.enPause) {
+  // Page rouverte apres fermeture : on ne compte que jusqu'au dernier
+  // pointage (toutes les 30 s), puis on met en pause. Le temps page
+  // fermee n'est pas du temps d'intervention.
+  const dernier = chrono.pointage || chrono.debut;
+  chrono.accumule += Math.max(0, (dernier - chrono.debut) / 60000);
+  chrono.enPause = true;
+} });
+sauverChrono();
+setInterval(() => {
+  let maj = false;
+  chronos.forEach(c => { if (!c.enPause) { c.pointage = Date.now(); maj = true; } });
+  if (maj) sauverChrono();
+}, 30000);
+
+function sauverChrono() {
+  try { localStorage.setItem("ghosty-chrono", JSON.stringify(chronos)); } catch (e) {}
+}
+function minutesChrono(chrono) {
+  if (!chrono) return 0;
+  const enCours = chrono.enPause ? 0 : (Date.now() - chrono.debut) / 60000;
+  return chrono.accumule + enCours;
+}
+function trouverChrono(q) {
+  // Cherche un chrono dont le nom de projet apparaît dans la phrase,
+  // sinon le seul en cours, sinon le dernier créé.
+  const norm = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  let meilleur = null, scoreMax = 0;
+  chronos.forEach(c => {
+    let score = 0;
+    norm(c.projet).split(/\s+/).forEach(mot => {
+      if (mot.length > 2 && q.includes(mot)) score += mot.length;
+    });
+    if (score > scoreMax) { scoreMax = score; meilleur = c; }
+  });
+  if (meilleur) return meilleur;
+  const enCours = chronos.filter(c => !c.enPause);
+  if (enCours.length === 1) return enCours[0];
+  return chronos[chronos.length - 1] || null;
+}
+function formaterDuree(min) {
+  if (min < 1) { const sec = Math.round(min * 60); return sec + (sec <= 1 ? " seconde" : " secondes"); }
+  const m = Math.round(min);
+  if (m >= 60) return Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0");
+  return m + (m === 1 ? " minute" : " minutes");
+}
+function sonnerMinuteur(nom) {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [0, 0.35, 0.7].forEach(t => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = 880; o.connect(g); g.connect(ctx.destination);
+      g.gain.setValueAtTime(0.25, ctx.currentTime + t);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t + 0.3);
+      o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.32);
+    });
+  } catch (e) {}
+  speak("Minuteur terminé" + (nom ? " : " + nom : "") + ".");
+  addMessage("ghosty", "⏰ Minuteur terminé" + (nom ? " : " + nom : "") + ".");
+}
+
+/* Renvoie une réponse texte si la phrase est une commande de minuteur/chrono, sinon null. */
+async function gererCommandeTemps(question) {
+  const q = question.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/['\u2019]/g, "'");
+  // État des chronos/minuteurs : à traiter AVANT la création d'un
+  // minuteur, sinon « quels minuteurs sont en cours ? » tombe dans
+  // la création et Ghosty réclame une durée.
+  if (/(quels?|combien|ou en (sont|est)|etat|liste).*(chronos?|minuteurs?)|(chronos?|minuteurs?).*(en cours|actifs?|restant|reste|en pause|tourne)/.test(q)
+      && !/(commence|demarre|lance|mets|ajoute|cree)/.test(q)) {
+    const parties = [];
+    const actifs = minuteurs.filter(t => t.fin > Date.now());
+    if (actifs.length) {
+      parties.push("Minuteurs : " + actifs.map(t =>
+        (t.nom || "sans nom") + ", encore " + formaterDuree((t.fin - Date.now()) / 60000)).join(" ; "));
+    }
+    if (chronos.length) {
+      parties.push("Chronos : " + chronos.map(c =>
+        c.projet + (c.type === "machine" ? " (machine)" : "") + ", " +
+        formaterDuree(minutesChrono(c)) + (c.enPause ? ", en pause" : ", en cours")).join(" ; "));
+    }
+    if (/minuteur/.test(q) && !actifs.length) parties.unshift("Aucun minuteur en cours");
+    if (/chrono/.test(q) && !chronos.length) parties.push("Aucun chrono en cours");
+    return parties.length ? parties.join(". ") + "." : "Aucun chrono ni minuteur en cours.";
+  }
+  // Minuteur : « minuteur 20 minutes pour le sechage »,
+  // « minuteur laser 45 minutes », « mets un minuteur d'1 h 30 »,
+  // « minuteur d'une demi-heure pour la colle ».
+  if (/minuteur/.test(q) && !/(annule|arrete|stop)/.test(q)) {
+    let duree = null, nom = "";
+    let m = q.match(/(\d+)\s*h(?:eures?)?\s*(\d+)?/);
+    if (m) duree = parseInt(m[1], 10) * 60 + (m[2] ? parseInt(m[2], 10) : 0);
+    if (duree === null && /demi[- ]heure/.test(q)) duree = 30;
+    if (duree === null && /\bune heure\b/.test(q)) duree = 60;
+    if (duree === null) {
+      m = q.match(/(\d+)\s*(minutes?|min|secondes?|sec)\b/);
+      if (m) duree = parseInt(m[1], 10) / (m[2].startsWith("sec") ? 60 : 1);
+    }
+    if (duree !== null && duree > 0) {
+      const pour = q.match(/\bpour\s+(?:le\s+|la\s+|les\s+|l')?(.+)$/);
+      if (pour) nom = pour[1].trim()
+        .replace(/\s+(?:de\s+)?\d+\s*(?:minutes?|min|heures?|h)\b.*$/, "").trim();
+      if (!nom) {
+        const entre = q.match(/minuteur\s+(?:de\s+|d')?([a-z][a-z -]*?)\s+\d/);
+        if (entre && !/^(de|pour)$/.test(entre[1].trim())) nom = entre[1].trim();
+      }
+      const id = setTimeout(() => sonnerMinuteur(nom), duree * 60000);
+      minuteurs.push({ id, nom, fin: Date.now() + duree * 60000 });
+      return "Minuteur de " + formaterDuree(duree) + (nom ? " pour " + nom : "") + ", c'est parti. Je te préviens quand c'est fini.";
+    }
+    return "Je n'ai pas compris la durée du minuteur. Dis par exemple « minuteur 20 minutes pour le séchage ».";
+  }
+  if (/(annule|arrete|stop).*minuteur|minuteur.*(annule|arrete|stop)/.test(q)) {
+    minuteurs.forEach(t => clearTimeout(t.id)); minuteurs.length = 0;
+    return "Minuteurs annulés.";
+  }
+  // Chronos de production, plusieurs en même temps
+  let m = question.toLowerCase().match(/(?:commence|démarre|demarre|lance|débute|debute|top|go)\s+(?:le\s+|un\s+)?chrono\s*(?:top\s+)?(?:pour\s+|du\s+|de\s+|sur\s+)?(.+)?/) || question.toLowerCase().match(/chrono\s+(?:top\s+)?(?:pour\s+|du\s+|de\s+|sur\s+)(.+)/);
+  if (m) {
+    let projet = (m[1] || m[2] || "projet").trim().replace(/[?.!]+$/, "").trim();
+    let typeChrono = "mo";
+    // « chrono machine laser boule », « chrono laser pour la boule » :
+    // machine/laser dit le type, pas le nom du projet, sinon les
+    // minutes machine partent dans un autre projet que la main-d'œuvre.
+    if (/^(machine|laser)\b/i.test(projet)) {
+      typeChrono = "machine";
+      projet = projet.replace(/^(machine|laser)(\s+(machine|laser))?\s+/i, "")
+        .replace(/^(pour|du|de|sur)\s+/i, "").trim() || "machine";
+    } else if (/^main[- ]d['’]œuvre\b|^main[- ]d['’]oeuvre\b/i.test(projet)) {
+      projet = projet.replace(/^main[- ]d['’]œuvre\s+|^main[- ]d['’]oeuvre\s+/i, "")
+        .replace(/^(pour|du|de|sur)\s+/i, "").trim() || projet;
+    }
+    const existant = chronos.find(c => c.projet.toLowerCase() === projet.toLowerCase() && (c.type || "mo") === typeChrono);
+    if (existant) {
+      if (!existant.enPause) return "Le chrono " + projet + " tourne déjà, tu en es à " + formaterDuree(minutesChrono(existant)) + ".";
+      existant.debut = Date.now(); existant.pointage = Date.now(); existant.enPause = false; sauverChrono();
+      return "Je reprends le chrono " + projet + ", tu en étais à " + formaterDuree(existant.accumule) + ".";
+    }
+    chronos.push({ projet, type: typeChrono, etape: "", debut: Date.now(), pointage: Date.now(), accumule: 0, enPause: false });
+    sauverChrono();
+    return "Chrono " + (typeChrono === "machine" ? "machine " : "") + "lancé pour " + projet + (chronos.length > 1 ? ". Tu as maintenant " + chronos.length + " chronos en cours." : "") +
+      " Dis « pause " + projet + " », « reprends " + projet + " », « termine le chrono " + projet + " ».";
+  }
+  if (chronos.length && /(^|\b)(pause|en pause)\b|je m'arrete/.test(q) && !/reprends|reprend/.test(q)) {
+    const chrono = trouverChrono(q);
+    if (chrono.enPause) return "Le chrono " + chrono.projet + " est déjà en pause, à " + formaterDuree(chrono.accumule) + ".";
+    chrono.accumule = minutesChrono(chrono); chrono.enPause = true; sauverChrono();
+    return "Pause sur " + chrono.projet + ". Tu en es à " + formaterDuree(chrono.accumule) + ". Le séchage ne compte pas.";
+  }
+  if (chronos.length && /^(reprends|reprend|je reprends)\b|reprends le chrono|continue le chrono/.test(q)) {
+    const chrono = trouverChrono(q);
+    if (!chrono.enPause) return "Le chrono " + chrono.projet + " tourne déjà, tu en es à " + formaterDuree(minutesChrono(chrono)) + ".";
+    chrono.debut = Date.now(); chrono.pointage = Date.now(); chrono.enPause = false; sauverChrono();
+    return "C'est reparti pour " + chrono.projet + ".";
+  }
+  if (chronos.length && /(termine|arrete|finis|stop).*(chrono|projet)/.test(q)) {
+    const chrono = trouverChrono(q);
+    const total = minutesChrono(chrono);
+    const projet = chrono.projet;
+    chrono.accumule = total; chrono.enPause = true; sauverChrono();
+    const session = { projet, etape: chrono.etape,
+      minutesMO: chrono.type === "machine" ? 0 : Math.round(total),
+      minutesMachine: chrono.type === "machine" ? Math.round(total) : 0, note: "" };
+    try {
+      const rep = await askBrain({ type: "temps_production", session });
+      if (!rep || /souci|erreur|injoignable/i.test(rep.text || "")) throw new Error("enregistrement refuse");
+    } catch (e) {
+      return "Chrono terminé pour " + projet + " : " + formaterDuree(total) +
+        (chrono.type === "machine" ? " de machine" : " de main-d'œuvre") + ". En revanche, je n'ai pas pu l'enregistrer dans Drive, donc je le garde en pause ici. Vérifie que le backend est bien redéployé, puis redis « termine le chrono " + projet + " ».";
+    }
+    chronos = chronos.filter(c => c !== chrono); sauverChrono();
+    return "Chrono terminé pour " + projet + " : " + formaterDuree(total) +
+      (chrono.type === "machine" ? " de machine" : " de main-d'œuvre") + ", enregistré dans tes temps de production." +
+      (chronos.length ? " Il te reste " + chronos.length + " chrono" + (chronos.length > 1 ? "s" : "") + " en cours." : "");
+  }
+  // Coût matière : « matière arbre de vie 8 euros », « le coût matière de la boule est de 5 euros »
+  let mm = null;
+  // Montant d'abord, projet après, dans tous les ordres naturels :
+  // « ajoute un coût matière de 8€ à arbre de vie »,
+  // « le coût matière est de 8 euros pour l'arbre de vie »,
+  // « ajoute 8 euros de matière à l'arbre de vie ».
+  let ma = q.match(/matiere\s+(?:est\s+de\s+|de\s+|pour\s+)?(\d+(?:[.,]\d+)?)\s*(?:euros?|€)\s+(?:a\s+|pour\s+|sur\s+)(.+)/)
+        || q.match(/(\d+(?:[.,]\d+)?)\s*(?:euros?|€)\s+de\s+matiere\s+(?:a\s+|pour\s+|sur\s+)(.+)/);
+  if (ma) mm = [ma[0], ma[2], ma[1]];
+  // « pour l'arbre de vie, matière 8 euros » : projet d'abord, en tête
+  if (!mm) {
+    const mp2 = q.match(/^pour\s+(.+?),?\s+matiere\s+(?:de\s+)?(\d+(?:[.,]\d+)?)\s*(?:euros?|€)/);
+    if (mp2) mm = [mp2[0], mp2[1], mp2[2]];
+  }
+  if (!mm) mm = q.match(/(?:cout\s+)?matiere\s+(?:de\s+|du\s+|pour\s+)?(.+?)\s*[:;,]?\s+(?:est\s+de\s+|de\s+|a\s+)?(\d+(?:[.,]\d+)?)\s*(?:euros?|€)/);
+  if (mm) {
+    // Coupe une éventuelle deuxième demande collée : « ... et donne moi le prix »
+    const projetMatiere = mm[1].trim().replace(/\s+et\s+(donne|dis|quel|calcule|affiche).*$/i, "")
+      .replace(/[:;,?.!]+$/, "").trim();
+    // Garde-fou : ne jamais créer un projet « est » ou « de » dans le classeur
+    if (/^(est|de|du|des|pour|a|le|la|les)$/.test(projetMatiere)) {
+      return "Je n'ai pas saisi pour quel projet noter cette matière. Dis par exemple « matière arbre de vie 8 euros ».";
+    }
+    try {
+      const rep = await askBrain({ type: "projet_matiere", projet: projetMatiere,
+        montant: parseFloat(mm[2].replace(",", ".")) });
+      return rep.text;
+    } catch (e) { return "Je n'ai pas pu noter la matière. Vérifie que le backend est bien redéployé."; }
+  }
+  // Clôture : « clôture le projet arbre de vie », « projet boule terminé »
+  let mc = q.match(/(?:cloture|clore|ferme|termine)\s+(?:le\s+)?projet\s+(.+)/) ||
+           q.match(/projet\s+(.+?)\s+(?:termine|fini|cloture)$/);
+  if (mc) {
+    try {
+      const rep = await askBrain({ type: "projet_clore", projet: mc[1].trim() });
+      return rep.text;
+    } catch (e) { return "Je n'ai pas pu clôturer le projet. Vérifie que le backend est bien redéployé."; }
+  }
+  // Prix de vente : « quel est le prix estimé de vente pour arbre de vie »,
+  // « à combien je peux vendre l'arbre de vie ? ». Mais pas un prix
+  // d'achat : « quel est le prix du bois chez Leroy Merlin ? » va au cerveau.
+  let mp = q.match(/prix\s+(?:estime\s+)?(?:de\s+vente\s+)?(?:pour\s+|de\s+|du\s+)?(.+)?/);
+  if (!mp || !/prix/.test(q)) {
+    const mv = q.match(/combien\s+(?:je\s+)?(?:peux|pourrais|dois)?\s*(?:je\s+)?vendre\s+(.+)/)
+            || q.match(/vendre\s+(.+?)\s+combien/);
+    if (mv) mp = [mv[0], mv[1]];
+  }
+  const prixAchat = /prix\s+(?:du|de la|des)\s+(bois|planches?|materiau|matiere premiere)|prix d'achat|prix chez/.test(q);
+  if (mp && (/prix|vendre/.test(q)) && !prixAchat) {
+    const projetPrix = (mp[1] || "").trim()
+      .replace(/\s*s'il te plait\s*$/, "").replace(/[?.!]+$/, "").trim();
+    try {
+      const rep = await askBrain({ type: "temps_lister", projet: projetPrix });
+      // Chrono du même projet encore en cours ? On compare les mots
+      // significatifs, « l'arbre » ne doit pas empêcher la détection.
+      const normPrix = projetPrix.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      const enCours = chronos.filter(c => {
+        const mots = c.projet.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+          .replace(/[^a-z0-9 ]/g, " ").split(/\s+/)
+          .filter(mot => mot.length > 2 && !/^(les|des|pour|avec)$/.test(mot));
+        if (!mots.length) return false;
+        const trouves = mots.filter(mot => normPrix.includes(mot)).length;
+        return trouves >= Math.ceil(mots.length / 2);
+      });
+      return rep.text + (enCours.length ? " Attention, le chrono " + enCours[0].projet +
+        " est encore en cours (" + formaterDuree(minutesChrono(enCours[0])) +
+        "), ce temps n'est pas encore dans le prix. Termine le chrono pour l'inclure." : "");
+    } catch (e) { return "Je n'ai pas pu calculer le prix. Vérifie que le backend est bien redéployé."; }
+  }
+  if (/(liste|total|recap|bilan).*(temps|production|main|machine)|temps.*(enregistres|total|par projet)/.test(q)) {
+    const pour = q.match(/\bpour\s+(?:le\s+|la\s+|l')?(.+)$/);
+    try {
+      const rep = await askBrain({ type: "temps_lister", projet: pour ? pour[1].trim() : "" });
+      return rep.text;
+    } catch (e) {
+      return "Je n'ai pas pu lire tes temps enregistrés. Vérifie que le backend est bien redéployé.";
+    }
+  }
+  if (chronos.length && /(combien|ou en est|temps|liste).*(chrono|projet|passe)/.test(q)) {
+    return chronos.map(c => c.projet + " : " + formaterDuree(minutesChrono(c)) + (c.enPause ? " (en pause)" : "")).join(". ") + ".";
+  }
+  return null;
+}
+
+async function handleQuestion(question, audioPayload) {
+  if (question) addMessage("me", question);
+  if (question) {
+    const reponseTemps = await gererCommandeTemps(question);
+    if (reponseTemps) {
+      addMessage("ghosty", reponseTemps);
+      await speak(reponseTemps);
+      setState("idle", "Je t'écoute quand tu veux");
+      return;
+    }
+  }
+  setState("thinking", "Ghosty réfléchit…");
+  heardEl.textContent = "";
+  try {
+    const result = await askBrain(Object.assign({ question: question || "", imageReference: referenceImage || undefined, imageReferenceName: referenceName || undefined }, audioPayload || {}));
+    addMessage("ghosty", result.text);
+    if (result.image) showImageInCircle(result.image);
+    await speak(result.text);
+    if (result.action) showConfirmation(result.action);
+  } catch (err) {
+    const msg = "Oups, je n'ai pas réussi à joindre mon cerveau. " + err.message;
+    addMessage("ghosty", msg);
+    await speak("Oups, je n'ai pas réussi à joindre mon cerveau.");
+  }
+  setState("idle", "Je t'écoute quand tu veux");
+}
+
+/* ---------- Micro : reconnaissance vocale du navigateur ---------- */
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recognition = null;
+let listening = false;
+
+function startRecognition(confirmationMode = false) {
+  recognition = new SpeechRecognition();
+  recognition.lang = "fr-FR";
+  recognition.interimResults = true;
+  recognition.continuous = false;
+  let finalText = "";
+
+  recognition.onresult = event => {
+    let interim = "";
+    for (const result of event.results) {
+      if (result.isFinal) finalText += result[0].transcript;
+      else interim += result[0].transcript;
+    }
+    heardEl.textContent = finalText || interim;
+  };
+  recognition.onerror = event => {
+    listening = false;
+    talkBtn.classList.remove("recording");
+    if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+      setState("idle", "Micro refusé");
+      addMessage("system", "Le navigateur a refusé le micro. Autorise-le pour ce site, puis réessaie. La page doit être en HTTPS, par exemple sur Netlify.");
+    } else if (event.error === "no-speech") {
+      setState("idle", "Je n'ai rien entendu");
+    } else {
+      setState("idle", "Petit souci de micro");
+      addMessage("system", "Erreur de reconnaissance vocale : " + event.error);
+    }
+  };
+  recognition.onend = () => {
+    listening = false;
+    talkBtn.classList.remove("recording");
+    const question = finalText.trim();
+    if (confirmationMode && pendingAction) {
+      const q = question.toLowerCase();
+      if (/\b(oui|ok|d'accord|confirme|vas-y|allez)\b/.test(q)) resolveConfirmation(true);
+      else if (/\b(non|annule|laisse tomber|pas)\b/.test(q)) resolveConfirmation(false);
+      else setState("confirming", "Je n'ai pas compris, touche Oui ou Non");
+    } else if (question) handleQuestion(question);
+    else if (stage.classList.contains("listening")) setState("idle", "Je t'écoute quand tu veux");
+  };
+
+  listening = true;
+  talkBtn.classList.add("recording");
+  setState(confirmationMode ? "confirming" : "listening", confirmationMode ? "Tu confirmes ? Dis oui ou non" : "Je t'écoute…");
+  heardEl.textContent = "";
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+  recognition.start();
+}
+
+/* ---------- Micro : repli enregistrement audio pour le backend ---------- */
+let mediaRecorder = null;
+let audioChunks = [];
+
+async function startRecording() {
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  audioChunks = [];
+  mediaRecorder = new MediaRecorder(stream);
+  mediaRecorder.ondataavailable = e => { if (e.data.size) audioChunks.push(e.data); };
+  mediaRecorder.onstop = async () => {
+    stream.getTracks().forEach(t => t.stop());
+    listening = false;
+    talkBtn.classList.remove("recording");
+    const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || "audio/webm" });
+    const base64 = await blobToBase64(blob);
+    handleQuestion("", { audioBase64: base64, mimeType: blob.type });
+  };
+  listening = true;
+  talkBtn.classList.add("recording");
+  setState("listening", "Je t'écoute… touche encore pour envoyer");
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+  mediaRecorder.start();
+}
+
+function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
+
+async function resolveConfirmation(accepted) {
+  if (!pendingAction) return;
+  const action = pendingAction;
+  pendingAction = null;
+  confirmPanel.classList.remove("show");
+  if (!accepted) {
+    addMessage("ghosty", "D'accord, je ne touche à rien.");
+    await speak("D'accord, je ne touche à rien.");
+    setState("idle", "Je t'écoute quand tu veux");
+    return;
+  }
+  setState("thinking", "Ghosty s'en occupe…");
+  try {
+    const result = await askBrain({ action: action });
+    addMessage("ghosty", result.text);
+    await speak(result.text);
+  } catch (err) {
+    addMessage("ghosty", "Oups, ça n'a pas marché : " + err.message);
+  }
+  setState("idle", "Je t'écoute quand tu veux");
+}
+document.getElementById("confirmYes").addEventListener("click", () => resolveConfirmation(true));
+document.getElementById("confirmNo").addEventListener("click", () => resolveConfirmation(false));
+
+function showConfirmation(action) {
+  pendingAction = action;
+  confirmPanel.classList.add("show");
+  setState("confirming", "Tu confirmes ? Dis oui ou non, ou touche un bouton");
+  // Validation vocale : on écoute une réponse courte si le navigateur le permet.
+  if (SpeechRecognition && !listening) {
+    setTimeout(() => { if (pendingAction) startRecognition(true); }, 350);
+  }
+}
+
+talkBtn.addEventListener("click", async () => {
+  if (currentState === "sleeping") wakeUp();
+  if (listening) {
+    if (recognition) recognition.stop();
+    if (mediaRecorder && mediaRecorder.state === "recording") mediaRecorder.stop();
+    return;
+  }
+  try {
+    if (SpeechRecognition) startRecognition();
+    else if (navigator.mediaDevices && window.MediaRecorder) await startRecording();
+    else {
+      addMessage("system", "Ce navigateur ne sait ni reconnaître la voix ni enregistrer le micro. Essaie Chrome ou Edge, en HTTPS.");
+      setState("idle", "Micro non disponible ici");
+    }
+  } catch (err) {
+    setState("idle", "Micro refusé");
+    addMessage("system", "Impossible d'ouvrir le micro : " + err.message + ". La page doit être servie en HTTPS, par exemple sur Netlify.");
+  }
+});
+
+askForm.addEventListener("submit", event => {
+  event.preventDefault();
+  const question = askInput.value.trim();
+  if (!question) return;
+  askInput.value = "";
+  handleQuestion(question);
+});
+
+if (!SpeechRecognition) {
+  hintEl.textContent = "Touche le micro pour parler, touche encore pour envoyer à Ghosty.";
+}
+
+const hour = new Date().getHours();
+const greeting = hour >= 18 || hour < 5
+  ? "Bonsoir Edouardo, je suis à ton écoute."
+  : "Bonjour Edouardo, je suis à ton écoute.";
+addMessage("ghosty", greeting);
+let greetingSpoken = false;
+async function speakGreeting() {
+  if (greetingSpoken) return;
+  greetingSpoken = true;
+  await speak(greeting);
+  if (currentState === "speaking") setState("idle", "Je t'écoute quand tu veux");
+}
+
+// Animation de démarrage : Ghosty part d'un point blanc au centre du noir,
+// zigzague en se penchant dans le sens du départ, excroissances du bas qui
+// ondulent, et finit tellement près qu'on ne voit plus que son visage.
+function playBootAnimation() {
+  const svg = document.getElementById("bootSvg");
+  const ghost = document.getElementById("bootGhost");
+  const body = document.getElementById("bootBody");
+  if (!svg || !ghost || !body) return;
+  const DUR = 4200, start = performance.now();
+  const pos = (tt, e) => {
+    const amp = 143 * Math.sin(Math.PI * Math.min(tt * 1.15, 1)) * (1 - e * 0.85);
+    return [amp * Math.sin(tt * Math.PI * 5.2), amp * 0.62 * Math.sin(tt * Math.PI * 7.1 + 1.3)];
+  };
+  // Corps : contour exact du dessin d'Edouardo, relevé point par point,
+  // dimensionné pour que le visage final tombe sur celui de l'interface.
+  const BODY_PTS = [[314, -134], [380, -133], [442, -120], [518, -89], [571, -55], [614, -14], [656, 42], [692, 111], [719, 189], [737, 284], [744, 376], [741, 492], [724, 610], [693, 719], [663, 788], [615, 850], [580, 866], [541, 857], [498, 820], [472, 807], [437, 810], [381, 845], [346, 853], [304, 846], [246, 810], [212, 807], [186, 817], [132, 860], [91, 864], [67, 853], [28, 806], [-6, 739], [-33, 663], [-59, 525], [-65, 378], [-48, 227], [-9, 103], [49, 7], [126, -67], [212, -113], [261, -127]];
+  function bodyPath(wob) {
+    const pts = BODY_PTS.map(([x, y]) => {
+      const f = Math.max(0, (y - 700) / 166); // ondulation des excroissances du bas
+      return [x + wob * f, y + wob * 0.4 * f * Math.sin(x / 90)];
+    });
+    let d = `M${(pts[0][0]+pts.at(-1)[0])/2} ${(pts[0][1]+pts.at(-1)[1])/2}`;
+    pts.forEach(([x, y], i) => {
+      const [nx, ny] = pts[(i + 1) % pts.length];
+      d += ` Q${x} ${y} ${(x+nx)/2} ${(y+ny)/2}`;
+    });
+    return d + " Z";
+  }
+  function frame(now) {
+    const t = Math.min((now - start) / DUR, 1);
+    const tt = Math.min(t / 0.88, 1), e = tt * tt * (3 - 2 * tt);
+    const [ox, oy] = pos(tt, e);
+    const tt2 = Math.min(tt + 0.01, 1), e2 = tt2 * tt2 * (3 - 2 * tt2);
+    const vx = (pos(tt2, e2)[0] - ox) / 0.01;
+    const tilt = Math.max(-20, Math.min(20, vx * 0.015));
+    const scale = 0.02 * Math.pow(50, e); // du point blanc à la taille interface
+    const wob = 30 * Math.sin(tt * Math.PI * 9) * (1 - e);
+    body.setAttribute("d", bodyPath(wob));
+    ghost.setAttribute("transform",
+      `translate(${340 + ox} ${340 + oy}) rotate(${tilt}) scale(${scale}) translate(-340 -340)`);
+    if (t >= 0.88) svg.classList.add("blinking"); // clignement, puis l'interface prend le relais yeux ouverts
+    if (t < 1) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+setState("booting", "Ghosty s'éveille…");
+playBootAnimation();
+setTimeout(() => {
+  if (currentState === "booting") setState("idle", "Je t'écoute quand tu veux");
+  speakGreeting();
+}, 4250);
+// Certains navigateurs bloquent la voix avant le premier toucher :
+// dans ce cas, Ghosty dit son bonjour au premier contact.
+document.addEventListener("pointerdown", () => {
+  if (!greetingSpoken && currentState !== "booting") speakGreeting();
+}, { once: false });
+</script>
+</body>
+</html>

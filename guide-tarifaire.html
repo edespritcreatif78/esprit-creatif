@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#9c7f5b">
+<title>Guide tarifaire — Esprit Créatif</title>
+<style>
+:root{--ink:#4a3b2a;--muted:#6f6355;--brown:#9c7f5b;--brown-dark:#8a6d45;--brown-deep:#75592f;--cream:#fff9ee;--cream2:#fffbf3;--sand:#f3e8d3;--line:#e8dbc4;--danger:#a33b2e;--radius:20px;--shadow:0 10px 30px rgba(90,66,38,.16)}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:"Nunito","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",sans-serif;background:var(--brown);color:var(--ink);font-size:16px;line-height:1.55;overflow-x:hidden}
+a{color:var(--brown-deep)}button,input,select,textarea{font:inherit}
+header{background:var(--brown);color:#fff;padding:calc(16px + env(safe-area-inset-top)) 18px 26px;text-align:center;box-shadow:0 10px 24px rgba(90,66,38,.28);position:relative;z-index:2}
+.wrap{max-width:780px;margin:0 auto;padding:0 16px}
+.back{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 16px;border:1.5px solid rgba(255,247,234,.75);border-radius:999px;color:#fff7ea;text-decoration:none;font-weight:700;background:rgba(255,255,255,.10)}
+.ghost{display:block;margin:14px auto 4px;width:74px;height:74px}
+h1{font-size:clamp(32px,8vw,44px);line-height:1.1;margin:4px 0 2px;font-weight:800}
+.subtitle{margin:0;color:#fff7ea;font-size:clamp(17px,4.5vw,20px);font-weight:700}
+.sub{margin:10px auto 0;color:#fff7ea;max-width:560px;font-weight:600}
+.badge{display:inline-block;margin-top:14px;padding:6px 13px;border-radius:999px;background:rgba(255,249,238,.22);color:#fff;font-weight:700;font-size:14px}
+main{padding:22px 0 116px}section.panel{display:none}section.panel.active{display:block;animation:fade .18s ease}@keyframes fade{from{opacity:.35;transform:translateY(4px)}to{opacity:1}}
+.card{background:var(--cream);border:0;border-radius:var(--radius);box-shadow:var(--shadow);padding:22px 20px;margin:0 0 18px}
+h2{font-size:24px;margin:2px 0 12px;color:var(--brown-dark);text-align:center;font-weight:800}h3{font-size:18px;margin:18px 0 8px;color:var(--brown-dark)}p{margin:8px 0}.muted{color:var(--muted)}.small{font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media(max-width:560px){.grid3{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr 1fr}}
+.stat{background:var(--cream2);border:0;border-radius:16px;padding:14px;text-align:center;box-shadow:0 4px 14px rgba(90,66,38,.08)}.stat b{display:block;font-size:22px;color:var(--brown-dark)}.stat span{color:var(--muted);font-size:14px}
+.formula{background:var(--sand);border:0;border-radius:16px;padding:15px;font-weight:700;color:var(--ink)}
+label{display:block;font-weight:700;margin:0 0 6px;color:var(--ink)}input,select,textarea{width:100%;min-height:52px;border:1.5px solid var(--line);border-radius:14px;padding:12px;background:#fff;color:var(--ink);font-size:16px}textarea{min-height:76px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:3px solid rgba(156,127,91,.35);border-color:var(--brown)}
+.field{margin-bottom:14px}.hint{font-size:13px;color:var(--muted);margin-top:4px}
+.btn{display:inline-flex;justify-content:center;align-items:center;gap:8px;min-height:54px;padding:12px 18px;border:0;border-radius:16px;background:var(--brown-deep);color:#fff;font-weight:800;cursor:pointer;text-decoration:none;text-align:center;box-shadow:0 5px 16px rgba(90,66,38,.22)}
+.btn:active{transform:scale(.99)}.btn.gold{background:var(--brown-dark);color:#fff}.btn.light{background:var(--sand);color:var(--brown-deep);box-shadow:none}.btn.danger{background:#f6e3da;color:var(--danger);box-shadow:none}.btn.full{width:100%}.btn.smallbtn{min-height:46px;padding:9px 13px;border-radius:13px}
+.actions{display:flex;gap:10px;flex-wrap:wrap}.actions .btn{flex:1}
+.price{font-size:44px;font-weight:900;color:var(--brown-dark);line-height:1.1}.pricebox{background:var(--cream2);border:0;border-radius:18px;padding:20px;text-align:center;box-shadow:0 4px 14px rgba(90,66,38,.08)}
+.rows{display:grid;gap:7px;margin-top:14px;text-align:left}.row{display:flex;justify-content:space-between;gap:16px;border-bottom:1px dashed var(--line);padding-bottom:6px}.row:last-child{border:0}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<a class="back" href="https://portail-esprit-creatif.netlify.app/">← Retour au portail</a>
+<svg class="ghost" viewBox="0 0 100 100" role="img" aria-label="Petit fantôme Esprit Créatif" xmlns="http://www.w3.org/2000/svg"><path d="M50 6c-19 0-32 15-32 36v44l10.7-9 10.6 9 10.7-9 10.7 9 10.6-9L82 86V42C82 21 69 6 50 6z" fill="#ffffff"/><circle cx="38" cy="44" r="4.5" fill="#4a3b2a"/><circle cx="62" cy="44" r="4.5" fill="#4a3b2a"/><ellipse cx="29" cy="54" rx="6" ry="3.6" fill="#f4a9b8"/><ellipse cx="71" cy="54" rx="6" ry="3.6" fill="#f4a9b8"/><path d="M44 55q6 5 12 0" fill="none" stroke="#4a3b2a" stroke-width="3" stroke-linecap="round"/></svg>
+<h1>Esprit Créatif</h1>
+<p class="subtitle">Guide tarifaire et suivi du temps</p>
+<p class="sub">Une grille simple pour chiffrer tes créations sans te brader : ton temps, la machine, la matière et les chutes.</p>
+<span class="badge" id="storage-badge">Outil personnel · mode local</span>
+</div></header>
+<main><div class="wrap">
+<style>
+.entry{border:0;border-radius:18px;padding:16px;margin:12px 0;background:var(--cream2);box-shadow:0 4px 14px rgba(90,66,38,.08)}
+.entry h3{margin:0 0 4px}.meta{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}.pill{background:var(--sand);color:var(--brown-deep);border-radius:999px;padding:5px 11px;font-weight:700;font-size:14px}
+.empty{text-align:center;padding:28px 16px;color:var(--muted);border:1.5px dashed var(--line);border-radius:18px;background:var(--cream2)}
+.warn{background:#faf0dc;border:0;color:#6b4d1f;border-radius:16px;padding:15px}
+.okbox{background:#eef3e2;border:0;color:#4c5c2e;border-radius:16px;padding:15px}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--cream);box-shadow:0 -8px 24px rgba(90,66,38,.20);padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+nav.tabs .inner{max-width:780px;margin:auto;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+nav.tabs button{min-height:58px;border:0;border-radius:16px;background:transparent;color:var(--muted);font-weight:800;cursor:pointer;padding:6px 2px}
+nav.tabs button .ico{display:block;font-size:21px;line-height:1.1}nav.tabs button.active{background:var(--brown-dark);color:#fff}
+#toast{position:fixed;left:16px;right:16px;bottom:96px;z-index:30;max-width:560px;margin:auto;background:var(--brown-deep);color:#fff7ea;border-radius:16px;padding:14px 16px;text-align:center;font-weight:750;opacity:0;pointer-events:none;transform:translateY(8px);transition:.2s;box-shadow:var(--shadow)}
+#toast.show{opacity:1;transform:none}.hidden{display:none!important}
+table{width:100%;border-collapse:collapse}th,td{padding:10px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{color:var(--muted);font-size:13px}
+@media(max-width:430px){.card{padding:18px 15px}.price{font-size:38px}nav.tabs button{font-size:14px}}
+</style>
+
+<section class="panel active" id="panel-guide" aria-label="Guide">
+<div class="card"><h2>Ta grille</h2>
+<div class="grid3">
+<div class="stat"><b id="g-mo">20 €/h</b><span>Main-d’œuvre</span></div>
+<div class="stat"><b id="g-machine">6 €/h</b><span>Machine laser</span></div>
+<div class="stat"><b id="g-margin">+10 %</b><span>Tests, ratés, emballage</span></div>
+<div class="stat"><b id="g-reuse">×1,2</b><span>Chutes réutilisables</span></div>
+<div class="stat"><b id="g-lost">×1,4</b><span>Chutes surtout perdues</span></div>
+<div class="stat"><b id="g-round">5 €</b><span>Arrondi du prix</span></div>
+</div>
+<p class="formula" style="margin-top:16px">Prix = (heures MO × taux MO + minutes machine ÷ 60 × taux machine + matière corrigée + consommables) × (1 + marge), puis arrondi.</p>
+<p class="muted">Compte uniquement tes interventions réelles : réflexion, conception, collage, ponçage, finitions. Un séchage pendant lequel tu fais autre chose ne se facture pas. Arrondis chaque intervention à 5 minutes minimum.</p>
+</div>
+<div class="card" id="estimator-card"><h2>Estimateur rapide</h2>
+<p class="muted">Pré-rempli avec l’exemple du socle Saint Seiya, à titre de référence. Il ne compte pas dans tes totaux : ton suivi démarre à zéro.</p>
+<div class="grid">
+<div class="field"><label for="est-mo">MO (minutes)</label><input id="est-mo" type="number" inputmode="numeric" min="0" step="5" value="210"><div class="hint">210 min = 3,5 h</div></div>
+<div class="field"><label for="est-machine">Machine (minutes)</label><input id="est-machine" type="number" inputmode="numeric" min="0" step="5" value="30"></div>
+<div class="field"><label for="est-material">Matière avant perte (€)</label><input id="est-material" type="number" inputmode="decimal" min="0" step="0.5" value="18"></div>
+<div class="field"><label for="est-coeff">Chutes</label><select id="est-coeff"><option value="reuse">Réutilisables</option><option value="lost">Surtout perdues</option></select></div>
+<div class="field"><label for="est-consum">Consommables (€)</label><input id="est-consum" type="number" inputmode="decimal" min="0" step="0.5" value="4"><div class="hint">Peinture, colle, vernis…</div></div>
+</div>
+<div class="pricebox"><div class="muted">Prix estimé</div><div class="price" id="est-price">110 €</div>
+<div class="rows" id="est-rows"></div></div>
+</div>
+</section>
+
+<section class="panel" id="panel-suivi" aria-label="Suivi du temps">
+<div class="card"><h2 id="form-title">Ajouter une intervention</h2>
+<form id="entry-form">
+<input type="hidden" id="f-id">
+<div class="grid">
+<div class="field"><label for="f-date">Date</label><input id="f-date" type="date" required></div>
+<div class="field"><label for="f-project">Nom du projet</label><input id="f-project" list="project-list" required placeholder="Ex. Lampe prénom" autocomplete="off"><datalist id="project-list"></datalist></div>
+</div>
+<div class="field"><label for="f-step">Étape</label><input id="f-step" required placeholder="Ex. Collage, conception, finitions" autocomplete="off"></div>
+<div class="grid">
+<div class="field"><label for="f-mo">MO (minutes)</label><input id="f-mo" type="number" inputmode="numeric" min="0" step="5" value="5" required></div>
+<div class="field"><label for="f-machine">Temps machine (minutes)</label><input id="f-machine" type="number" inputmode="numeric" min="0" step="5" value="0" required></div>
+</div>
+<div class="actions" style="margin-bottom:14px">
+<button type="button" class="btn light smallbtn" data-add-mo="5">MO +5 min</button>
+<button type="button" class="btn light smallbtn" data-add-mo="15">MO +15 min</button>
+<button type="button" class="btn light smallbtn" data-add-mo="30">MO +30 min</button>
+</div>
+<div class="field"><label for="f-note">Note</label><textarea id="f-note" placeholder="Optionnel"></textarea></div>
+<div class="actions"><button class="btn gold" type="submit" id="submit-btn">Enregistrer</button>
+<button class="btn light hidden" type="button" id="cancel-edit">Annuler</button></div>
+</form></div>
+<div class="card"><h2>Mes interventions</h2><div id="entries"></div></div>
+</section>
+
+<section class="panel" id="panel-recap" aria-label="Récapitulatif par projet">
+<div class="card"><h2>Récapitulatif par projet</h2>
+<p class="muted">Les temps viennent de ton suivi. Renseigne la matière, le coefficient de chutes et les consommables pour chaque projet : le prix se calcule aussitôt.</p>
+<div id="recap"></div></div>
+</section>
+
+<section class="panel" id="panel-reglages" aria-label="Réglages">
+<style>
+.status{display:flex;align-items:center;gap:10px;border-radius:16px;padding:15px;font-weight:750;background:var(--sand);border:0;color:var(--ink)}
+.status .dot{width:13px;height:13px;border-radius:50%;background:#b8a88f;flex:0 0 auto}
+.status.on{background:#eef3e2;color:#4c5c2e}.status.on .dot{background:#7a9a4d}
+.status.off{background:#faf0dc;color:#6b4d1f}.status.off .dot{background:#c98a2d}
+details.help{border:0;border-radius:16px;padding:15px;background:var(--cream2);margin-top:14px;box-shadow:0 4px 14px rgba(90,66,38,.08)}
+details.help summary{font-weight:850;cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--brown-dark)}
+details.help ol{padding-left:22px}details.help li{margin:9px 0}
+pre{background:#4a3b2a;color:#fff7ea;border-radius:14px;padding:14px;overflow-x:auto;font-size:13px;line-height:1.5;white-space:pre}
+code{background:var(--sand);border-radius:5px;padding:1px 5px}pre code{background:none;padding:0}
+</style>
+<div class="card"><h2>Connexion &amp; synchronisation</h2>
+<div class="status" id="cloud-status"><span class="dot"></span><span id="cloud-status-text">Firebase non configuré — mode local sur cet appareil</span></div>
+<p class="muted">Avec Firebase, ton suivi, tes projets et tes réglages sont stockés dans Cloud Firestore, sous ton compte uniquement, et se synchronisent entre téléphone et ordinateur. Sans configuration, la page continue de fonctionner en local.</p>
+<div class="field"><label for="fb-config">Configuration Firebase web</label>
+<textarea id="fb-config" rows="7" placeholder='Colle ici le bloc firebaseConfig fourni par Firebase, par exemple :&#10;{ apiKey: "…", authDomain: "….firebaseapp.com", projectId: "…", appId: "…" }' autocomplete="off" spellcheck="false"></textarea>
+<div class="hint">Elle est conservée uniquement dans ce navigateur. Aucune clé n’est intégrée au fichier : c’est la tienne, collée une seule fois par appareil.</div></div>
+<div class="actions"><button class="btn" id="fb-save-config" type="button">Enregistrer la configuration</button>
+<button class="btn light" id="fb-clear-config" type="button">Retirer</button></div>
+</div>
+<div class="card"><h2>Mon compte</h2>
+<div class="field"><label for="fb-email">E-mail</label><input id="fb-email" type="email" inputmode="email" autocomplete="email" placeholder="ton@email.fr"></div>
+<div class="field"><label for="fb-password">Mot de passe</label><input id="fb-password" type="password" autocomplete="current-password" placeholder="Mot de passe Firebase"></div>
+<div class="actions"><button class="btn gold" id="fb-login" type="button">Se connecter</button>
+<button class="btn light" id="fb-register" type="button">Créer mon compte</button></div>
+<button class="btn danger full hidden" id="fb-logout" type="button" style="margin-top:10px">Se déconnecter</button>
+<p class="small muted" id="fb-user"></p>
+</div>
+<div class="card"><h2>Aide Firebase</h2>
+<details class="help"><summary>📘 Créer et brancher ton projet Firebase (une seule fois)</summary>
+<ol>
+<li>Va sur <a href="https://console.firebase.google.com/" target="_blank" rel="noopener">console.firebase.google.com</a>, connecte-toi avec ton compte Google, puis <strong>Créer un projet</strong> (par exemple « esprit-creatif »). Google Analytics est facultatif : tu peux le désactiver.</li>
+<li>Dans le projet, clique sur l’icône <strong>Web &lt;/&gt;</strong> pour ajouter une application web, donne-lui un nom (par exemple « Guide tarifaire »), puis <strong>Enregistrer l’application</strong>. Firebase affiche un bloc <code>firebaseConfig</code> : copie-le et colle-le ci-dessus dans « Configuration Firebase web », puis <strong>Enregistrer la configuration</strong>.</li>
+<li>Menu de gauche : <strong>Authentication</strong> → <strong>Commencer</strong> → onglet <strong>Sign-in method</strong> → <strong>E-mail/Mot de passe</strong> → active le premier interrupteur → <strong>Enregistrer</strong>.</li>
+<li>Toujours dans Authentication → <strong>Settings</strong> → <strong>Domaines autorisés</strong> : vérifie que <code>portail-esprit-creatif.netlify.app</code> est dans la liste ; sinon, ajoute-le.</li>
+<li>Menu de gauche : <strong>Firestore Database</strong> → <strong>Créer une base de données</strong> → mode <strong>production</strong> → choisis une région européenne (par exemple <code>eur3</code> ou <code>europe-west</code>) → <strong>Activer</strong>.</li>
+<li>Dans Firestore, onglet <strong>Règles</strong> : remplace tout le contenu par les règles ci-dessous, puis clique sur <strong>Publier</strong>. Elles garantissent que chaque utilisateur ne peut lire et écrire que ses propres données.</li>
+<li>Reviens sur cette page, crée ton compte avec ton e-mail et un mot de passe (bouton « Créer mon compte »), puis connecte-toi avec le même compte sur ton téléphone et ton ordinateur : les données se synchronisent.</li>
+</ol>
+<h3>Règles de sécurité Firestore à coller</h3>
+<pre id="fb-rules"><code>rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{userId}/{document=**} {
+      allow read, write: if request.auth != null
+        &amp;&amp; request.auth.uid == userId;
+    }
+  }
+}</code></pre>
+<button class="btn light full" id="fb-copy-rules" type="button">Copier les règles</button>
+<p class="small muted">La clé <code>apiKey</code> d’une application web Firebase n’est pas un mot de passe : elle identifie le projet. Ce sont l’authentification et ces règles qui protègent tes données. Garde quand même ton mot de passe pour toi, et continue les exports JSON de sauvegarde.</p>
+</details></div>
+<div class="card"><h2>Réglages de la grille</h2>
+<p class="muted">Tu as la main sur tous les taux. Chaque modification est enregistrée et recalcule les prix immédiatement.</p>
+<div class="grid">
+<div class="field"><label for="s-mo">Taux MO (€/h)</label><input id="s-mo" data-setting="moRate" type="number" inputmode="decimal" min="0" step="0.5"></div>
+<div class="field"><label for="s-machine">Taux machine (€/h)</label><input id="s-machine" data-setting="machineRate" type="number" inputmode="decimal" min="0" step="0.5"></div>
+<div class="field"><label for="s-reuse">Chutes réutilisables (×)</label><input id="s-reuse" data-setting="reuseCoeff" type="number" inputmode="decimal" min="1" step="0.05"></div>
+<div class="field"><label for="s-lost">Chutes perdues (×)</label><input id="s-lost" data-setting="lostCoeff" type="number" inputmode="decimal" min="1" step="0.05"></div>
+<div class="field"><label for="s-margin">Marge tests/emballage (%)</label><input id="s-margin" data-setting="marginPct" type="number" inputmode="decimal" min="0" step="1"></div>
+<div class="field"><label for="s-round">Arrondi (€)</label><input id="s-round" data-setting="roundTo" type="number" inputmode="decimal" min="0.5" step="0.5"></div>
+<div class="field"><label for="s-min">Minimum matière + consommables (€)</label><input id="s-min" data-setting="minMaterial" type="number" inputmode="decimal" min="0" step="0.5"></div>
+</div>
+<button class="btn light full" id="reset-settings" type="button">Revenir aux valeurs par défaut</button>
+</div>
+
+<div class="card"><h2>Sauvegarde</h2>
+<div class="warn"><strong>Sauvegarde :</strong> en mode local, tes données restent dans le navigateur de cet appareil et peuvent disparaître s’il est vidé. Connecté à Firebase, elles sont aussi synchronisées dans ton compte Firestore. Dans les deux cas, exporte une sauvegarde JSON régulièrement.</div>
+<div class="actions" style="margin-top:16px">
+<button class="btn" id="export-btn" type="button">⬇ Exporter en JSON</button>
+<label class="btn gold" for="import-file" style="margin:0">⬆ Importer un JSON</label>
+<input class="hidden" id="import-file" type="file" accept="application/json,.json">
+</div>
+<p class="small muted">L’import remplace les données actuelles de cette page par celles du fichier choisi.</p>
+</div>
+</section>
+</div></main>
+
+<nav class="tabs" aria-label="Navigation"><div class="inner">
+<button type="button" data-tab="guide" class="active"><span class="ico">🧭</span>Guide</button>
+<button type="button" data-tab="suivi"><span class="ico">⏱️</span>Suivi</button>
+<button type="button" data-tab="recap"><span class="ico">🧾</span>Récap</button>
+<button type="button" data-tab="reglages"><span class="ico">⚙️</span>Réglages</button>
+</div></nav>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+"use strict";
+const KEY="esprit-creatif-guide-tarifaire-v1";
+const DEFAULTS={moRate:20,machineRate:6,reuseCoeff:1.2,lostCoeff:1.4,marginPct:10,roundTo:5,minMaterial:3};
+let state=load();
+function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return{settings:{...DEFAULTS},entries:[],projects:{}};
+const d=JSON.parse(raw);return{settings:{...DEFAULTS,...(d.settings||{})},entries:Array.isArray(d.entries)?d.entries:[],projects:d.projects||{}};}
+catch(e){return{settings:{...DEFAULTS},entries:[],projects:{}};}}
+function save(){localStorage.setItem(KEY,JSON.stringify(state));if(window.__onLocalSave)window.__onLocalSave(state);}
+window.__getState=()=>state;
+window.__applyRemoteState=d=>{state={settings:{...DEFAULTS,...(d.settings||{})},entries:Array.isArray(d.entries)?d.entries:[],projects:d.projects||{}};localStorage.setItem(KEY,JSON.stringify(state));renderAll();};
+const $=id=>document.getElementById(id);
+const num=v=>{const n=parseFloat(String(v).replace(",","."));return Number.isFinite(n)?n:0;};
+const eur=n=>n.toLocaleString("fr-FR",{style:"currency",currency:"EUR",maximumFractionDigits:n%1?2:0});
+const eur2=n=>n.toLocaleString("fr-FR",{style:"currency",currency:"EUR",minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtCoeff=n=>"×"+n.toLocaleString("fr-FR",{maximumFractionDigits:2});
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2600);}
+function calc(moMin,machineMin,material,coeff,consum){
+ const s=state.settings,mo=moMin/60*s.moRate,mach=machineMin/60*s.machineRate;
+ const corrected=material*coeff;let matTotal=corrected+consum;const minApplied=matTotal<s.minMaterial;
+ if(minApplied)matTotal=s.minMaterial;
+ const before=(mo+mach+matTotal)*(1+s.marginPct/100);
+ const rounded=s.roundTo>0?Math.round(before/s.roundTo)*s.roundTo:before;
+ return{mo,mach,corrected,matTotal,minApplied,before,rounded};
+}
+function rowsHTML(r,material,coeff,consum){return `
+<div class="row"><span>Main-d’œuvre</span><b>${eur2(r.mo)}</b></div>
+<div class="row"><span>Machine</span><b>${eur2(r.mach)}</b></div>
+<div class="row"><span>Matière ${eur2(material)} ${fmtCoeff(coeff)}</span><b>${eur2(r.corrected)}</b></div>
+<div class="row"><span>Consommables</span><b>${eur2(consum)}</b></div>
+${r.minApplied?`<div class="row"><span>Minimum matière appliqué</span><b>${eur2(r.matTotal)}</b></div>`:""}
+<div class="row"><span>Avant arrondi, marge incluse</span><b>${eur2(r.before)}</b></div>`;}
+</script>
+<script>
+function renderGuide(){const s=state.settings;
+$("g-mo").textContent=eur(s.moRate)+"/h";$("g-machine").textContent=eur(s.machineRate)+"/h";
+$("g-margin").textContent="+"+s.marginPct.toLocaleString("fr-FR")+" %";
+$("g-reuse").textContent=fmtCoeff(s.reuseCoeff);$("g-lost").textContent=fmtCoeff(s.lostCoeff);
+$("g-round").textContent=eur(s.roundTo);
+const sel=$("est-coeff");sel.options[0].textContent="Réutilisables ("+fmtCoeff(s.reuseCoeff)+")";
+sel.options[1].textContent="Surtout perdues ("+fmtCoeff(s.lostCoeff)+")";renderEstimator();}
+function renderEstimator(){const s=state.settings,material=num($("est-material").value),consum=num($("est-consum").value);
+const coeff=$("est-coeff").value==="lost"?s.lostCoeff:s.reuseCoeff;
+const r=calc(num($("est-mo").value),num($("est-machine").value),material,coeff,consum);
+$("est-price").textContent=eur(r.rounded);$("est-rows").innerHTML=rowsHTML(r,material,coeff,consum);}
+["est-mo","est-machine","est-material","est-coeff","est-consum"].forEach(id=>$(id).addEventListener("input",renderEstimator));
+
+document.querySelectorAll("nav.tabs button").forEach(btn=>btn.addEventListener("click",()=>{
+document.querySelectorAll("nav.tabs button").forEach(b=>b.classList.toggle("active",b===btn));
+document.querySelectorAll("section.panel").forEach(p=>p.classList.toggle("active",p.id==="panel-"+btn.dataset.tab));
+window.scrollTo({top:0,behavior:"smooth"});}));
+
+function projectNames(){return[...new Set(state.entries.map(e=>e.project.trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fr"));}
+function fmtDate(d){if(!d)return"";const dt=new Date(d+"T12:00:00");return dt.toLocaleDateString("fr-FR",{day:"numeric",month:"short",year:"numeric"});}
+function fmtMin(m){if(m<60)return m+" min";const h=Math.floor(m/60),r=m%60;return h+" h"+(r?" "+String(r).padStart(2,"0"):"");}
+</script>
+<script>
+function renderEntries(){const box=$("entries");
+$("project-list").innerHTML=projectNames().map(p=>`<option value="${esc(p)}">`).join("");
+if(!state.entries.length){box.innerHTML=`<div class="empty"><strong>Aucune intervention pour le moment.</strong><br>Ajoute la première ci-dessus, même 5 minutes de collage.</div>`;return;}
+const sorted=[...state.entries].sort((a,b)=>(b.date+a.id).localeCompare(a.date+b.id));
+box.innerHTML=sorted.map(e=>`<article class="entry"><h3>${esc(e.project)}</h3>
+<div class="muted">${fmtDate(e.date)} · ${esc(e.step)}</div>
+<div class="meta"><span class="pill">MO ${fmtMin(num(e.mo))}</span><span class="pill">Machine ${fmtMin(num(e.machine))}</span></div>
+${e.note?`<p>${esc(e.note)}</p>`:""}
+<div class="actions"><button class="btn light smallbtn" data-edit="${e.id}">Modifier</button>
+<button class="btn danger smallbtn" data-del="${e.id}">Supprimer</button></div></article>`).join("");
+box.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>editEntry(b.dataset.edit));
+box.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{const e=state.entries.find(x=>x.id===b.dataset.del);
+if(confirm("Supprimer cette intervention ?\n"+e.project+" — "+e.step)){state.entries=state.entries.filter(x=>x.id!==b.dataset.del);save();renderAll();toast("Intervention supprimée");}});}
+
+function resetForm(){$("entry-form").reset();$("f-id").value="";const d=new Date();$("f-date").value=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+$("f-mo").value=5;$("f-machine").value=0;$("form-title").textContent="Ajouter une intervention";
+$("submit-btn").textContent="Enregistrer";$("cancel-edit").classList.add("hidden");}
+function editEntry(id){const e=state.entries.find(x=>x.id===id);if(!e)return;
+$("f-id").value=e.id;$("f-date").value=e.date;$("f-project").value=e.project;$("f-step").value=e.step;
+$("f-mo").value=e.mo;$("f-machine").value=e.machine;$("f-note").value=e.note||"";
+$("form-title").textContent="Modifier l’intervention";$("submit-btn").textContent="Enregistrer les modifications";
+$("cancel-edit").classList.remove("hidden");window.scrollTo({top:0,behavior:"smooth"});$("f-project").focus();}
+$("cancel-edit").onclick=resetForm;
+document.querySelectorAll("[data-add-mo]").forEach(b=>b.onclick=()=>{$("f-mo").value=num($("f-mo").value)+num(b.dataset.addMo);});
+$("entry-form").addEventListener("submit",ev=>{ev.preventDefault();
+const data={date:$("f-date").value,project:$("f-project").value.trim(),step:$("f-step").value.trim(),
+mo:Math.max(0,num($("f-mo").value)),machine:Math.max(0,num($("f-machine").value)),note:$("f-note").value.trim()};
+if(!data.date||!data.project||!data.step)return;
+const id=$("f-id").value;
+if(id){Object.assign(state.entries.find(e=>e.id===id),data);toast("Intervention modifiée");}
+else{state.entries.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),...data});toast("Intervention enregistrée");}
+if(!state.projects[data.project])state.projects[data.project]={material:0,coeff:state.settings.reuseCoeff,consum:0};
+save();const keepProject=data.project;resetForm();$("f-project").value=keepProject;renderAll();});
+</script>
+<script>
+function renderRecap(){const box=$("recap"),names=projectNames();
+if(!names.length){box.innerHTML=`<div class="empty"><strong>Aucun projet pour le moment.</strong><br>Dès que tu ajoutes une intervention dans Suivi, son prix apparaîtra ici.</div>`;return;}
+box.innerHTML=names.map(name=>{const list=state.entries.filter(e=>e.project.trim()===name);
+const mo=list.reduce((a,e)=>a+num(e.mo),0),mach=list.reduce((a,e)=>a+num(e.machine),0);
+const meta=state.projects[name]||{material:0,coeff:state.settings.reuseCoeff,consum:0};
+const r=calc(mo,mach,num(meta.material),num(meta.coeff)||1,num(meta.consum));
+return`<article class="entry"><h3>${esc(name)}</h3>
+<div class="meta"><span class="pill">MO totale ${fmtMin(mo)}</span><span class="pill">Machine ${fmtMin(mach)}</span><span class="pill">${list.length} intervention${list.length>1?"s":""}</span></div>
+<div class="grid">
+<div class="field"><label>Matière avant perte (€)</label><input type="number" inputmode="decimal" min="0" step="0.5" value="${num(meta.material)}" data-proj="${esc(name)}" data-key="material"></div>
+<div class="field"><label>Coefficient de chutes (×)</label><input type="number" inputmode="decimal" min="1" step="0.05" value="${num(meta.coeff)||1}" data-proj="${esc(name)}" data-key="coeff">
+<div class="hint">${fmtCoeff(state.settings.reuseCoeff)} réutilisables · ${fmtCoeff(state.settings.lostCoeff)} perdues</div></div>
+<div class="field"><label>Consommables (€)</label><input type="number" inputmode="decimal" min="0" step="0.5" value="${num(meta.consum)}" data-proj="${esc(name)}" data-key="consum"></div>
+</div>
+<div class="pricebox"><div class="muted">Tarif obtenu</div><div class="price">${eur(r.rounded)}</div>
+<div class="rows">${rowsHTML(r,num(meta.material),num(meta.coeff)||1,num(meta.consum))}</div></div></article>`;}).join("");
+box.querySelectorAll("input[data-proj]").forEach(inp=>inp.addEventListener("input",()=>{
+const name=inp.dataset.proj;if(!state.projects[name])state.projects[name]={material:0,coeff:state.settings.reuseCoeff,consum:0};
+state.projects[name][inp.dataset.key]=num(inp.value);save();
+const card=inp.closest(".entry"),list=state.entries.filter(e=>e.project.trim()===name);
+const mo=list.reduce((a,e)=>a+num(e.mo),0),mach=list.reduce((a,e)=>a+num(e.machine),0),m=state.projects[name];
+const r=calc(mo,mach,num(m.material),num(m.coeff)||1,num(m.consum));
+card.querySelector(".price").textContent=eur(r.rounded);
+card.querySelector(".rows").innerHTML=rowsHTML(r,num(m.material),num(m.coeff)||1,num(m.consum));}));}
+</script>
+<script>
+function renderSettings(){document.querySelectorAll("[data-setting]").forEach(inp=>{inp.value=state.settings[inp.dataset.setting];});}
+document.querySelectorAll("[data-setting]").forEach(inp=>inp.addEventListener("input",()=>{
+state.settings[inp.dataset.setting]=num(inp.value);save();renderGuide();renderRecap();}));
+$("reset-settings").onclick=()=>{if(confirm("Revenir aux valeurs par défaut ?\nMO 20 €/h, machine 6 €/h, chutes ×1,2 / ×1,4, marge 10 %, arrondi 5 €, minimum 3 €.")){
+state.settings={...DEFAULTS};save();renderAll();toast("Réglages réinitialisés");}};
+
+$("export-btn").onclick=()=>{const payload={app:"guide-tarifaire-esprit-creatif",version:1,exportedAt:new Date().toISOString(),...state};
+const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+a.download="guide-tarifaire-sauvegarde-"+new Date().toISOString().slice(0,10)+".json";
+document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+toast("Sauvegarde JSON exportée");};
+
+$("import-file").addEventListener("change",async ev=>{const file=ev.target.files[0];if(!file)return;
+try{const d=JSON.parse(await file.text());
+if(!Array.isArray(d.entries)||typeof d.settings!=="object")throw new Error("format");
+if(!confirm("Importer cette sauvegarde ? Elle remplacera les données actuelles de cette page."))return;
+state={settings:{...DEFAULTS,...d.settings},entries:d.entries,projects:d.projects||{}};
+save();resetForm();renderAll();toast("Sauvegarde importée");}
+catch(e){alert("Ce fichier n’est pas une sauvegarde valide du guide tarifaire.");}
+finally{ev.target.value="";}});
+
+function renderAll(){renderGuide();renderEntries();renderRecap();renderSettings();}
+resetForm();renderAll();
+</script>
+<script type="module">
+const CFG_KEY="esprit-creatif-firebase-config-v1";
+const $=id=>document.getElementById(id);
+let fb=null,currentUser=null,unsubscribe=null,saveTimer=null,applyingRemote=false,lastSent="";
+function setStatus(kind,text){const box=$("cloud-status");box.className="status"+(kind?" "+kind:"");
+$("cloud-status-text").textContent=text;
+$("storage-badge").textContent=kind==="on"?"Outil personnel · synchronisé Firebase":kind==="off"?"Outil personnel · hors ligne, cache local":"Outil personnel · mode local";}
+function parseConfig(text){let t=text.trim();const start=t.indexOf("{"),end=t.lastIndexOf("}");
+if(start<0||end<0)throw new Error("format");t=t.slice(start,end+1);
+try{return JSON.parse(t);}catch(e){}
+t=t.replace(/([{,]\s*)([A-Za-z_$][\w$]*)\s*:/g,'$1"$2":').replace(/'/g,'"').replace(/,\s*}/g,"}");
+return JSON.parse(t);}
+function validConfig(c){return c&&c.apiKey&&c.authDomain&&c.projectId&&c.appId;}
+const savedCfg=localStorage.getItem(CFG_KEY);
+if(savedCfg){try{$("fb-config").value=JSON.stringify(JSON.parse(savedCfg),null,2);}catch(e){}}
+async function initFirebase(config){
+if(fb){alert("Configuration enregistrée. Recharge la page pour l’appliquer.");return;}
+setStatus("off","Connexion à Firebase…");
+const V="https://www.gstatic.com/firebasejs/10.14.1/";
+const[{initializeApp},{getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut},
+{initializeFirestore,getFirestore,persistentLocalCache,persistentMultipleTabManager,doc,onSnapshot,setDoc,serverTimestamp}]
+=await Promise.all([import(V+"firebase-app.js"),import(V+"firebase-auth.js"),import(V+"firebase-firestore.js")]);
+const app=initializeApp(config);let db;
+try{db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});}
+catch(e){db=getFirestore(app);}
+fb={auth:getAuth(app),db,doc,onSnapshot,setDoc,serverTimestamp,
+signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut};
+onAuthStateChanged(fb.auth,user=>{currentUser=user;watchUser();});
+window.addEventListener("online",()=>{if(currentUser)setStatus("on","Connecté — synchronisation Firebase active");});
+window.addEventListener("offline",()=>{if(currentUser)setStatus("off","Hors ligne — modifications gardées en cache, synchronisées au retour du réseau");});
+}
+function userDoc(){return fb.doc(fb.db,"users",currentUser.uid,"guideTarifaire","data");}
+async function pushToCloud(state){if(!fb||!currentUser)return;
+const payload={settings:state.settings,entries:state.entries,projects:state.projects};
+const json=JSON.stringify(payload);if(json===lastSent)return;lastSent=json;
+try{await fb.setDoc(userDoc(),{...payload,updatedAt:fb.serverTimestamp()},{merge:true});
+if(navigator.onLine)setStatus("on","Connecté et synchronisé — "+currentUser.email);}
+catch(e){lastSent="";setStatus("off","Synchronisation en attente ("+(e.code||"erreur réseau")+") — données gardées sur cet appareil");}}
+window.__onLocalSave=state=>{if(applyingRemote||!currentUser)return;
+clearTimeout(saveTimer);saveTimer=setTimeout(()=>pushToCloud(state),700);};
+function watchUser(){if(unsubscribe){unsubscribe();unsubscribe=null;}
+$("fb-logout").classList.toggle("hidden",!currentUser);
+$("fb-login").classList.toggle("hidden",!!currentUser);
+$("fb-register").classList.toggle("hidden",!!currentUser);
+if(!currentUser){$("fb-user").textContent="";setStatus("","Firebase configuré — connecte-toi pour synchroniser (mode local en attendant)");return;}
+$("fb-user").textContent="Compte connecté : "+currentUser.email;
+setStatus(navigator.onLine?"on":"off",navigator.onLine?"Connecté — synchronisation Firebase active":"Hors ligne — cache local actif");
+unsubscribe=fb.onSnapshot(userDoc(),{includeMetadataChanges:true},snap=>{
+if(snap.exists()){const d=snap.data();
+const remote={settings:d.settings||{},entries:d.entries||[],projects:d.projects||{}};
+const local=window.__getState();
+const localJson=JSON.stringify({settings:local.settings,entries:local.entries,projects:local.projects});
+if(JSON.stringify(remote)!==localJson){applyingRemote=true;lastSent=JSON.stringify(remote);
+window.__applyRemoteState(remote);applyingRemote=false;}
+setStatus(snap.metadata.fromCache||!navigator.onLine?"off":"on",
+snap.metadata.fromCache||!navigator.onLine?"Hors ligne — données du cache, synchronisation au retour du réseau":"Connecté et synchronisé — "+currentUser.email);
+}else{pushToCloud(window.__getState());}
+},err=>setStatus("off","Firestore inaccessible ("+(err.code||"erreur")+") — vérifie les règles de sécurité ; mode local actif"));}
+function authError(e){const m={"auth/invalid-credential":"E-mail ou mot de passe incorrect.",
+"auth/user-not-found":"Aucun compte avec cet e-mail : utilise « Créer mon compte ».",
+"auth/email-already-in-use":"Un compte existe déjà avec cet e-mail : connecte-toi.",
+"auth/weak-password":"Mot de passe trop court (6 caractères minimum).",
+"auth/invalid-email":"Adresse e-mail invalide.",
+"auth/unauthorized-domain":"Domaine non autorisé dans Firebase Authentication (ajoute portail-esprit-creatif.netlify.app).",
+"auth/network-request-failed":"Pas de connexion réseau."};
+return m[e.code]||("Erreur Firebase : "+(e.code||e.message));}
+async function ensureFb(){if(fb)return true;
+const raw=localStorage.getItem(CFG_KEY);
+if(!raw){alert("Colle d’abord ta configuration Firebase ci-dessus, puis enregistre-la. En attendant, la page fonctionne en mode local.");return false;}
+try{await initFirebase(JSON.parse(raw));return true;}
+catch(e){setStatus("off","Impossible de charger Firebase — mode local actif");alert("Firebase n’a pas pu démarrer : "+e.message);return false;}}
+$("fb-save-config").onclick=async()=>{try{const c=parseConfig($("fb-config").value);
+if(!validConfig(c))throw new Error("champs manquants (apiKey, authDomain, projectId, appId)");
+localStorage.setItem(CFG_KEY,JSON.stringify(c));
+$("fb-config").value=JSON.stringify(c,null,2);
+if(await ensureFb())alert("Configuration enregistrée. Connecte-toi ou crée ton compte ci-dessous.");}
+catch(e){alert("Configuration illisible : colle le bloc firebaseConfig complet fourni par Firebase.\n("+e.message+")");}};
+$("fb-clear-config").onclick=()=>{if(confirm("Retirer la configuration Firebase de cet appareil ? La page repassera en mode local après rechargement. Tes données locales et Firestore ne sont pas supprimées.")){
+localStorage.removeItem(CFG_KEY);$("fb-config").value="";location.reload();}};
+$("fb-login").onclick=async()=>{if(!await ensureFb())return;
+try{await fb.signInWithEmailAndPassword(fb.auth,$("fb-email").value.trim(),$("fb-password").value);}
+catch(e){alert(authError(e));}};
+$("fb-register").onclick=async()=>{if(!await ensureFb())return;
+try{await fb.createUserWithEmailAndPassword(fb.auth,$("fb-email").value.trim(),$("fb-password").value);
+alert("Compte créé et connecté. Tes données locales sont envoyées dans ton compte Firestore.");}
+catch(e){alert(authError(e));}};
+$("fb-logout").onclick=async()=>{if(fb)await fb.signOut(fb.auth);};
+$("fb-copy-rules").onclick=async()=>{try{await navigator.clipboard.writeText($("fb-rules").innerText);
+$("fb-copy-rules").textContent="Règles copiées ✓";setTimeout(()=>$("fb-copy-rules").textContent="Copier les règles",2200);}
+catch(e){alert("Copie manuelle : sélectionne le texte des règles ci-dessus.");}};
+if(savedCfg){ensureFb();}
+</script>
+</body>
+</html>
