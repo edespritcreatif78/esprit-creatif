@@ -153,7 +153,7 @@ code{background:var(--sand);border-radius:5px;padding:1px 5px}pre code{backgroun
 <li>Va sur <a href="https://console.firebase.google.com/" target="_blank" rel="noopener">console.firebase.google.com</a>, connecte-toi avec ton compte Google, puis <strong>Créer un projet</strong> (par exemple « esprit-creatif »). Google Analytics est facultatif : tu peux le désactiver.</li>
 <li>Dans le projet, clique sur l’icône <strong>Web &lt;/&gt;</strong> pour ajouter une application web, donne-lui un nom (par exemple « Guide tarifaire »), puis <strong>Enregistrer l’application</strong>. Firebase affiche un bloc <code>firebaseConfig</code> : copie-le et colle-le ci-dessus dans « Configuration Firebase web », puis <strong>Enregistrer la configuration</strong>.</li>
 <li>Menu de gauche : <strong>Authentication</strong> → <strong>Commencer</strong> → onglet <strong>Sign-in method</strong> → <strong>E-mail/Mot de passe</strong> → active le premier interrupteur → <strong>Enregistrer</strong>.</li>
-<li>Toujours dans Authentication → <strong>Settings</strong> → <strong>Domaines autorisés</strong> : vérifie que <code>portail-esprit-creatif.netlify.app</code> est dans la liste ; sinon, ajoute-le.</li>
+<li>Toujours dans Authentication → <strong>Settings</strong> → <strong>Domaines autorisés</strong> : vérifie que <code>edespritcreatif78.github.io</code> est dans la liste ; sinon, ajoute-le.</li>
 <li>Menu de gauche : <strong>Firestore Database</strong> → <strong>Créer une base de données</strong> → mode <strong>production</strong> → choisis une région européenne (par exemple <code>eur3</code> ou <code>europe-west</code>) → <strong>Activer</strong>.</li>
 <li>Dans Firestore, onglet <strong>Règles</strong> : remplace tout le contenu par les règles ci-dessous, puis clique sur <strong>Publier</strong>. Elles garantissent que chaque utilisateur ne peut lire et écrire que ses propres données.</li>
 <li>Reviens sur cette page, crée ton compte avec ton e-mail et un mot de passe (bouton « Créer mon compte »), puis connecte-toi avec le même compte sur ton téléphone et ton ordinateur : les données se synchronisent.</li>
@@ -411,7 +411,7 @@ function authError(e){const m={"auth/invalid-credential":"E-mail ou mot de passe
 "auth/email-already-in-use":"Un compte existe déjà avec cet e-mail : connecte-toi.",
 "auth/weak-password":"Mot de passe trop court (6 caractères minimum).",
 "auth/invalid-email":"Adresse e-mail invalide.",
-"auth/unauthorized-domain":"Domaine non autorisé dans Firebase Authentication (ajoute portail-esprit-creatif.netlify.app).",
+"auth/unauthorized-domain":"Domaine non autorisé dans Firebase Authentication (ajoute edespritcreatif78.github.io).",
 "auth/network-request-failed":"Pas de connexion réseau."};
 return m[e.code]||("Erreur Firebase : "+(e.code||e.message));}
 async function ensureFb(){if(fb)return true;
