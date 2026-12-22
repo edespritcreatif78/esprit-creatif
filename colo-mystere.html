@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Générateur de coloriage numéroté</title>
+<title>Générateur de coloriage mystère</title>
 <style>
   :root {
     --accent: #245ca6;
@@ -247,10 +247,30 @@ for (const id of ['colors','cells','minr','detail','simplify']) {
   });
 }
 
+// Les réglages survivent au rechargement de la page : sans ça, chaque
+// nouvelle version repartait à 24 couleurs et il fallait tout remettre.
+const SETTING_IDS = ['colors', 'cells', 'minr', 'detail', 'simplify', 'preset', 'orient'];
+try {
+  const saved = JSON.parse(localStorage.getItem('colo-mystere-reglages') || '{}');
+  for (const id of SETTING_IDS) if (saved[id] !== undefined) $(id).value = saved[id];
+} catch (e) { /* stockage indisponible : réglages par défaut */ }
+function saveSettings() {
+  try {
+    const saved = {};
+    for (const id of SETTING_IDS) saved[id] = $(id).value;
+    localStorage.setItem('colo-mystere-reglages', JSON.stringify(saved));
+  } catch (e) { /* idem */ }
+}
+for (const id of SETTING_IDS) $(id).addEventListener('change', saveSettings);
+for (const id of ['colors', 'cells', 'minr', 'detail', 'simplify']) {
+  $(id).addEventListener('input', saveSettings);
+}
+
 for (const [id, output] of [
   ['colors', 'vColors'], ['cells', 'vCells'],
   ['minr', 'vMin'], ['detail', 'vDetail'], ['simplify', 'vSimplify']
 ]) {
+  $(output).textContent = $(id).value;
   $(id).addEventListener('input', () => {
     $(output).textContent = $(id).value;
   });
@@ -338,7 +358,8 @@ function generate({ img, name }) {
     ? img.naturalWidth >= img.naturalHeight
     : requested === 'landscape';
 
-  const scale = Math.min(1800 / Math.max(img.naturalWidth, img.naturalHeight), 2.5);
+  const maxDim = Math.max(img.naturalWidth, img.naturalHeight);
+  const scale = maxDim > 1800 ? 1800 / maxDim : maxDim < 900 ? 900 / maxDim : 1;
   const w = Math.max(1, Math.round(img.naturalWidth * scale));
   const h = Math.max(1, Math.round(img.naturalHeight * scale));
   const printWidth = landscape ? 281 : 194;
@@ -496,80 +517,125 @@ function luminosity(c) {
   return 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
 }
 
+function rgbToLab(r, g, b) {
+  // Conversion sRGB -> Lab : les distances y correspondent à ce que l'œil
+  // voit, contrairement au RGB pondéré qui sous-estimait le bleu et
+  // envoyait par exemple le feuillage turquoise dans le bleu de la mer.
+  let R = r / 255, G = g / 255, B = b / 255;
+  R = R <= 0.04045 ? R / 12.92 : ((R + 0.055) / 1.055) ** 2.4;
+  G = G <= 0.04045 ? G / 12.92 : ((G + 0.055) / 1.055) ** 2.4;
+  B = B <= 0.04045 ? B / 12.92 : ((B + 0.055) / 1.055) ** 2.4;
+  const x = (R * 0.4124 + G * 0.3576 + B * 0.1805) / 0.95047;
+  const y = R * 0.2126 + G * 0.7152 + B * 0.0722;
+  const z = (R * 0.0193 + G * 0.1192 + B * 0.9505) / 1.08883;
+  const f = t => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
+  const fx = f(x), fy = f(y), fz = f(z);
+  return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
+}
+
+let nearestCache = null;
 function nearest(r, g, b, palette) {
+  if (!nearestCache || nearestCache.palette !== palette) {
+    nearestCache = { palette, lab: palette.map(c => rgbToLab(c[0], c[1], c[2])), map: new Map() };
+  }
+  const key = (r << 16) | (g << 8) | b;
+  const cached = nearestCache.map.get(key);
+  if (cached !== undefined) return cached;
+  const [L, A, B] = rgbToLab(r, g, b);
   let best = 0, bestDist = Infinity;
-  for (let i = 0; i < palette.length; i++) {
-    const c = palette[i];
-    const dr = r - c[0], dg = g - c[1], db = b - c[2];
-    const d = 0.30 * dr * dr + 0.59 * dg * dg + 0.11 * db * db;
+  for (let i = 0; i < nearestCache.lab.length; i++) {
+    const c = nearestCache.lab[i];
+    const d = (L - c[0]) ** 2 + (A - c[1]) ** 2 + (B - c[2]) ** 2;
     if (d < bestDist) { bestDist = d; best = i; }
   }
+  nearestCache.map.set(key, best);
   return best;
 }
 
 function makePalette(data, k) {
-  // K-means sur échantillon : l'image générée n'est pas en aplats purs
-  // (des dizaines de milliers de teintes proches), il faut regrouper.
-  // La couleur retenue par groupe est la teinte exacte la plus fréquente
-  // du groupe, jamais une moyenne inventée.
-  const samples = [];
-  for (let p = 0; p < data.length; p += 16) samples.push([data[p], data[p+1], data[p+2]]);
-  function dist2(a, b) {
-    return 0.30*(a[0]-b[0])**2 + 0.59*(a[1]-b[1])**2 + 0.11*(a[2]-b[2])**2;
-  }
-  // Graines : couleurs fréquentes et éloignées les unes des autres.
+  // L'image générée n'est pas en aplats purs (des dizaines de milliers de
+  // teintes proches) : on regroupe en familles, en espace Lab, sur les
+  // teintes exactes pondérées par leur fréquence. Les graines sont choisies
+  // loin les unes des autres en tenant compte de la fréquence, pour qu'une
+  // petite couleur bien distincte (oiseaux bleu nuit, troncs clairs,
+  // feuillage turquoise) garde sa place au lieu d'être absorbée par une
+  // grande zone voisine. La couleur retenue par famille est sa teinte
+  // exacte la plus fréquente, jamais une moyenne inventée.
   const freq = new Map();
-  for (const c of samples) {
-    const key = (c[0] << 16) | (c[1] << 8) | c[2];
+  for (let p = 0; p < data.length; p += 4) {
+    const key = (data[p] << 16) | (data[p + 1] << 8) | data[p + 2];
     freq.set(key, (freq.get(key) || 0) + 1);
   }
-  const frequent = [...freq.entries()].sort((a, b) => b[1] - a[1])
-    .map(([key]) => [(key >> 16) & 255, (key >> 8) & 255, key & 255]);
-  let centers = [];
-  for (const seuil of [30, 24, 18, 12, 0]) {
-    centers = [];
-    for (const c of frequent) {
-      if (centers.every(p => dist2(c, p) > seuil * seuil)) centers.push(c.slice());
-      if (centers.length >= k) break;
-    }
-    if (centers.length >= k) break;
+  const keys = [...freq.keys()];
+  const n = keys.length;
+  const lab = new Float32Array(n * 3);
+  const weight = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const key = keys[i];
+    const [L, A, B] = rgbToLab((key >> 16) & 255, (key >> 8) & 255, key & 255);
+    lab[i * 3] = L; lab[i * 3 + 1] = A; lab[i * 3 + 2] = B;
+    weight[i] = freq.get(key);
   }
-  for (let iter = 0; iter < 24; iter++) {
+  const dist2 = (i, c) =>
+    (lab[i * 3] - c[0]) ** 2 + (lab[i * 3 + 1] - c[1]) ** 2 + (lab[i * 3 + 2] - c[2]) ** 2;
+  // Graines : la plus fréquente, puis celle qui maximise
+  // racine(fréquence) x distance à la graine la plus proche.
+  let first = 0;
+  for (let i = 1; i < n; i++) if (weight[i] > weight[first]) first = i;
+  const seeds = [first];
+  const minDist = new Float32Array(n);
+  for (let i = 0; i < n; i++) minDist[i] = dist2(i, [lab[first * 3], lab[first * 3 + 1], lab[first * 3 + 2]]);
+  while (seeds.length < Math.min(k, n)) {
+    let best = -1, bestScore = -1;
+    for (let i = 0; i < n; i++) {
+      const score = Math.sqrt(weight[i]) * minDist[i];
+      if (score > bestScore) { bestScore = score; best = i; }
+    }
+    seeds.push(best);
+    const c = [lab[best * 3], lab[best * 3 + 1], lab[best * 3 + 2]];
+    for (let i = 0; i < n; i++) {
+      const d = dist2(i, c);
+      if (d < minDist[i]) minDist[i] = d;
+    }
+  }
+  let centers = seeds.map(i => [lab[i * 3], lab[i * 3 + 1], lab[i * 3 + 2]]);
+  const assign = new Int32Array(n);
+  for (let iter = 0; iter < 30; iter++) {
     const sums = centers.map(() => [0, 0, 0, 0]);
-    for (const c of samples) {
+    for (let i = 0; i < n; i++) {
       let best = 0, bd = Infinity;
-      for (let i = 0; i < centers.length; i++) {
-        const d = dist2(c, centers[i]);
-        if (d < bd) { bd = d; best = i; }
+      for (let j = 0; j < centers.length; j++) {
+        const d = dist2(i, centers[j]);
+        if (d < bd) { bd = d; best = j; }
       }
-      sums[best][0] += c[0]; sums[best][1] += c[1]; sums[best][2] += c[2]; sums[best][3]++;
+      assign[i] = best;
+      sums[best][0] += lab[i * 3] * weight[i];
+      sums[best][1] += lab[i * 3 + 1] * weight[i];
+      sums[best][2] += lab[i * 3 + 2] * weight[i];
+      sums[best][3] += weight[i];
     }
     let moved = 0;
-    centers = centers.map((c, i) => {
-      if (!sums[i][3]) return c;
-      const n = [sums[i][0]/sums[i][3], sums[i][1]/sums[i][3], sums[i][2]/sums[i][3]];
-      moved += Math.abs(n[0]-c[0]) + Math.abs(n[1]-c[1]) + Math.abs(n[2]-c[2]);
-      return n;
+    centers = centers.map((c, j) => {
+      if (!sums[j][3]) return c;
+      const next = [sums[j][0] / sums[j][3], sums[j][1] / sums[j][3], sums[j][2] / sums[j][3]];
+      moved = Math.max(moved, Math.abs(next[0] - c[0]) + Math.abs(next[1] - c[1]) + Math.abs(next[2] - c[2]));
+      return next;
     });
-    if (moved < 0.5) break;
+    if (moved < 0.01) break;
   }
-  // Snap : teinte exacte la plus fréquente de chaque groupe.
-  const groupFreq = centers.map(() => new Map());
-  for (const c of samples) {
+  // Snap final : teinte exacte la plus fréquente de chaque famille.
+  const bestKey = new Array(centers.length).fill(null);
+  const bestWeight = new Float32Array(centers.length);
+  for (let i = 0; i < n; i++) {
     let best = 0, bd = Infinity;
-    for (let i = 0; i < centers.length; i++) {
-      const d = dist2(c, centers[i]);
-      if (d < bd) { bd = d; best = i; }
+    for (let j = 0; j < centers.length; j++) {
+      const d = dist2(i, centers[j]);
+      if (d < bd) { bd = d; best = j; }
     }
-    const key = (c[0] << 16) | (c[1] << 8) | c[2];
-    groupFreq[best].set(key, (groupFreq[best].get(key) || 0) + 1);
+    if (weight[i] > bestWeight[best]) { bestWeight[best] = weight[i]; bestKey[best] = keys[i]; }
   }
-  return centers.map((c, i) => {
-    let bestKey = null, bestN = -1;
-    for (const [key, n] of groupFreq[i]) if (n > bestN) { bestN = n; bestKey = key; }
-    return bestKey === null ? c.map(Math.round)
-      : [(bestKey >> 16) & 255, (bestKey >> 8) & 255, bestKey & 255];
-  });
+  return bestKey.filter(key => key !== null)
+    .map(key => [(key >> 16) & 255, (key >> 8) & 255, key & 255]);
 }
 
 function modeFilter(src, w, h, k, detail = 0.55) {
