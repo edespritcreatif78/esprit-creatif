@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pokédex</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#dc0a2d">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif}
+body{background:#dc0a2d;min-height:100vh;padding:14px}
+header{color:#fff;display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.lentille{width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#bfe3ff,#2a75bb 60%,#173f66);border:4px solid #fff;box-shadow:0 2px 8px #0006;flex:none}
+h1{font-size:28px;letter-spacing:.5px}
+.leds{display:flex;gap:6px;margin-left:auto}
+.led{width:14px;height:14px;border-radius:50%;border:2px solid #7a0518}
+.ecran{background:#e8f4d8;border:6px solid #333;border-radius:16px;padding:14px;min-height:52vh;box-shadow:inset 0 0 24px #0002}
+#recherche{width:100%;padding:12px;border-radius:999px;border:3px solid #333;font-size:16px;margin-bottom:12px}
+.grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+.carte{background:#fff;border-radius:12px;padding:8px;text-align:center;cursor:pointer;border:2px solid #0002}
+.carte img{width:72px;height:72px;object-fit:contain}
+.carte .num{font-size:12px;color:#666}
+.carte .nom{font-weight:700;text-transform:capitalize;font-size:14px}
+.fiche{text-align:center}
+.fiche img{width:min(240px,70vw);height:auto}
+.types{display:flex;gap:8px;justify-content:center;margin:8px 0;flex-wrap:wrap}
+.type{color:#fff;padding:4px 14px;border-radius:999px;font-weight:700;text-transform:capitalize}
+.stats{text-align:left;max-width:420px;margin:12px auto}
+.stat{display:grid;grid-template-columns:110px 36px 1fr;gap:8px;align-items:center;margin:4px 0;font-size:14px}
+.barre{background:#0002;border-radius:99px;height:10px;overflow:hidden}
+.barre i{display:block;height:100%;background:#4caf50}
+.desc{max-width:520px;margin:10px auto;line-height:1.5}
+button{background:#333;color:#fff;border:0;padding:10px 18px;border-radius:999px;font-size:15px;cursor:pointer;margin:4px}
+.nav{display:flex;justify-content:center;margin-top:12px;flex-wrap:wrap}
+#etat{color:#fff;text-align:center;margin-top:10px;font-size:13px}
+</style>
+</head>
+<body>
+<header><div class="lentille"></div><h1>Pokédex</h1>
+<div class="leds"><span class="led" style="background:#ff5252"></span><span class="led" style="background:#ffd740"></span><span class="led" style="background:#69f0ae"></span></div></header>
+<input id="recherche" type="search" placeholder="Rechercher un Pokémon ou un numéro…">
+<div class="ecran" id="ecran">Chargement…</div>
+<div class="nav"><button id="prec">◀ Précédent</button><button id="liste">Liste</button><button id="suiv">Suivant ▶</button></div>
+<div id="etat">Données : PokéAPI · Descriptions en français quand disponibles</div>
+<script>
+const ecran=document.getElementById('ecran');
+const couleurs={normal:'#A8A77A',fire:'#EE8130',water:'#6390F0',electric:'#F7D02C',grass:'#7AC74C',ice:'#96D9D6',fighting:'#C22E28',poison:'#A33EA1',ground:'#E2BF65',flying:'#A98FF3',psychic:'#F95587',bug:'#A6B91A',rock:'#B6A136',ghost:'#735797',dragon:'#6F35FC',dark:'#705746',steel:'#B7B7CE',fairy:'#D685AD'};
+const typesFr={normal:'Normal',fire:'Feu',water:'Eau',electric:'Électrik',grass:'Plante',ice:'Glace',fighting:'Combat',poison:'Poison',ground:'Sol',flying:'Vol',psychic:'Psy',bug:'Insecte',rock:'Roche',ghost:'Spectre',dragon:'Dragon',dark:'Ténèbres',steel:'Acier',fairy:'Fée'};
+const statsFr={hp:'PV',attack:'Attaque',defense:'Défense','special-attack':'Att. Spé.','special-defense':'Déf. Spé.',speed:'Vitesse'};
+let actuel=25, tous=[];
+async function liste(){
+  ecran.textContent='Chargement de la liste…';
+  if(!tous.length){
+    const r=await fetch('https://pokeapi.co/api/v2/pokemon?limit=1025');
+    tous=(await r.json()).results.map((p,i)=>({id:i+1,nom:p.name}));
+  }
+  afficherListe(tous.slice(0,151));
+}
+function afficherListe(l){
+  ecran.innerHTML='<div class="grille">'+l.map(p=>
+   `<div class="carte" onclick="fiche(${p.id})"><div class="num">N°${String(p.id).padStart(4,'0')}</div><img loading="lazy" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${p.id}.png" alt=""><div class="nom">${p.nom}</div></div>`).join('')+'</div>';
+}
+async function fiche(id){
+  actuel=Math.max(1,Math.min(1025,id));
+  ecran.textContent='Chargement…';
+  const [p,s]=await Promise.all([
+    fetch('https://pokeapi.co/api/v2/pokemon/'+actuel).then(r=>r.json()),
+    fetch('https://pokeapi.co/api/v2/pokemon-species/'+actuel).then(r=>r.json())]);
+  const nomFr=(s.names.find(n=>n.language.name==='fr')||{}).name||p.name;
+  const genre=(s.genera.find(g=>g.language.name==='fr')||{}).genus||'';
+  const desc=(s.flavor_text_entries.filter(f=>f.language.name==='fr').pop()||{}).flavor_text||'';
+  ecran.innerHTML=`<div class="fiche">
+    <div>N°${String(p.id).padStart(4,'0')} · ${genre}</div>
+    <h2 style="text-transform:capitalize;font-size:32px">${nomFr}</h2>
+    <img src="${p.sprites.other['official-artwork'].front_default}" alt="${nomFr}">
+    <div class="types">${p.types.map(t=>`<span class="type" style="background:${couleurs[t.type.name]}">${typesFr[t.type.name]||t.type.name}</span>`).join('')}</div>
+    <div>Taille : ${(p.height/10).toFixed(1)} m · Poids : ${(p.weight/10).toFixed(1)} kg</div>
+    <p class="desc">${desc.replace(/\f/g,' ')}</p>
+    <div class="stats">${p.stats.map(st=>`<div class="stat"><span>${statsFr[st.stat.name]||st.stat.name}</span><b>${st.base_stat}</b><span class="barre"><i style="width:${Math.min(100,st.base_stat/2)}%"></i></span></div>`).join('')}</div>
+    ${p.cries&&p.cries.latest?`<button onclick="new Audio('${p.cries.latest}').play()">🔊 Cri</button>`:''}
+  </div>`;
+}
+document.getElementById('prec').onclick=()=>fiche(actuel-1);
+document.getElementById('suiv').onclick=()=>fiche(actuel+1);
+document.getElementById('liste').onclick=liste;
+document.getElementById('recherche').addEventListener('input',e=>{
+  const q=e.target.value.trim().toLowerCase();
+  if(!q){liste();return;}
+  if(/^\d+$/.test(q)){fiche(+q);return;}
+  afficherListe(tous.filter(p=>p.nom.includes(q)).slice(0,60));
+});
+liste().then(()=>fiche(25));
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
