@@ -1246,8 +1246,6 @@ function updatePage(r) {
     const swatch = document.createElement('span');
     swatch.className = 'sw';
     swatch.style.backgroundColor = hex;
-    const code = document.createElement('span');
-    code.textContent = hex;
     item.append(num, swatch, code);
     $('legend').append(item);
   }
@@ -1322,7 +1320,6 @@ $('png').onclick = () => {
     ctx.fillRect(x + 45, y, 35, 35);
     ctx.strokeRect(x + 45, y, 35, 35);
     ctx.fillStyle = '#111';
-    ctx.fillText(hex, x + 92, y + 27);
   });
 
   ctx.textAlign = 'center';
