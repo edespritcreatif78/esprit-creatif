@@ -245,6 +245,20 @@
       <input id="voiceOn" type="checkbox" checked>
       <label for="voiceOn">Ghosty répond à voix haute</label>
     </div>
+    <label for="voiceTest">Essai des voix Google (temporaire, pour choisir la voix de Ghosty)</label>
+    <select id="voiceTest">
+      <option value="fr-FR-Chirp3-HD-Puck">Chirp 3 HD — Puck</option>
+      <option value="fr-FR-Chirp3-HD-Fenrir">Chirp 3 HD — Fenrir</option>
+      <option value="fr-FR-Chirp3-HD-Orus">Chirp 3 HD — Orus</option>
+      <option value="fr-FR-Chirp3-HD-Charon">Chirp 3 HD — Charon</option>
+      <option value="fr-FR-Chirp3-HD-Achird">Chirp 3 HD — Achird</option>
+      <option value="fr-FR-Chirp3-HD-Sadaltager">Chirp 3 HD — Sadaltager</option>
+      <option value="fr-FR-Wavenet-B|2">WaveNet B, hauteur +2</option>
+      <option value="fr-FR-Wavenet-B|4">WaveNet B, hauteur +4</option>
+      <option value="fr-FR-Wavenet-D|2">WaveNet D, hauteur +2</option>
+      <option value="fr-FR-Wavenet-D|4">WaveNet D, hauteur +4</option>
+    </select>
+    <button id="voiceTestBtn" type="button">Écouter cette voix</button>
     <button id="saveSettings" type="button">Enregistrer les réglages</button>
     <p class="note">
       Sans adresse de backend, Ghosty tourne en mode démo : il répète et répond
@@ -324,7 +338,7 @@ const sleepDelayInput = document.getElementById("sleepDelay");
 const confirmPanel = document.getElementById("confirmPanel");
 
 const SETTINGS_KEY = "ghosty-front-settings";
-let settings = { backendUrl: "", deviceToken: "", voiceOn: true, sleepDelay: 60 };
+let settings = { backendUrl: "", deviceToken: "", voiceOn: true, sleepDelay: 60, voixGoogle: "fr-FR-Chirp3-HD-Puck" };
 try { settings = Object.assign(settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}")); } catch (e) { /* réglages illisibles : on repart des valeurs par défaut */ }
 backendUrlInput.value = settings.backendUrl || "";
 deviceTokenInput.value = settings.deviceToken || "";
@@ -341,6 +355,15 @@ document.getElementById("saveSettings").addEventListener("click", () => {
     ? "Réglages enregistrés, Ghosty est branché sur ton backend."
     : "Réglages enregistrés, Ghosty reste en mode démo.");
   setState("idle", settings.backendUrl ? "Prêt, je t'écoute" : "Mode démo, touche le micro");
+});
+const voiceTestInput = document.getElementById("voiceTest");
+voiceTestInput.value = settings.voixGoogle || "fr-FR-Chirp3-HD-Puck";
+document.getElementById("voiceTestBtn").addEventListener("click", async () => {
+  settings.voixGoogle = voiceTestInput.value;
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  addMessage("system", "Essai de la voix " + voiceTestInput.options[voiceTestInput.selectedIndex].text + "…");
+  await speak("Bonjour Edouardo, je suis à ton écoute. Ton minuteur de séchage est terminé. Branche-moi, je commence à fatiguer.", voiceTestInput.value);
+  setState("idle", "Prêt, je t'écoute");
 });
 
 let sleepTimer = null;
@@ -408,9 +431,10 @@ function pickFrenchVoice() {
 }
 if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = () => {};
 
-function speak(text) {
+let voixAudioEnCours = null;
+function parlerNavigateur(text) {
   return new Promise(resolve => {
-    if (!settings.voiceOn || !("speechSynthesis" in window) || !text) { resolve(); return; }
+    if (!("speechSynthesis" in window)) { resolve(); return; }
     speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = "fr-FR";
@@ -420,9 +444,41 @@ function speak(text) {
     utter.pitch = 1.15;
     utter.onend = resolve;
     utter.onerror = resolve;
-    setState("speaking", "Ghosty te répond…");
     speechSynthesis.speak(utter);
   });
+}
+async function demanderAudioGoogle(text, voixChoisie) {
+  if (!settings.backendUrl) return null;
+  const choix = String(voixChoisie || settings.voixGoogle || "fr-FR-Chirp3-HD-Puck").split("|");
+  const payload = { type: "voix_synthese", texte: text, voix: choix[0], token: settings.deviceToken || "" };
+  if (choix[1]) payload.pitch = Number(choix[1]);
+  const res = await fetch(settings.backendUrl, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(payload)
+  });
+  if (!res.ok) return null;
+  const data = await res.json();
+  return data.audioBase64 || null;
+}
+function jouerAudioBase64(base64) {
+  return new Promise(resolve => {
+    if (voixAudioEnCours) { voixAudioEnCours.pause(); voixAudioEnCours = null; }
+    const audio = new Audio("data:audio/mpeg;base64," + base64);
+    voixAudioEnCours = audio;
+    audio.onended = () => { voixAudioEnCours = null; resolve(); };
+    audio.onerror = () => { voixAudioEnCours = null; resolve(); };
+    audio.play().catch(() => { voixAudioEnCours = null; resolve(); });
+  });
+}
+async function speak(text, voixChoisie) {
+  if (!settings.voiceOn || !text) return;
+  setState("speaking", "Ghosty te répond…");
+  try {
+    const audio = await demanderAudioGoogle(text, voixChoisie);
+    if (audio) { await jouerAudioBase64(audio); return; }
+  } catch (e) { /* repli navigateur ci-dessous */ }
+  await parlerNavigateur(text);
 }
 
 /* ---------- Cerveau : backend Apps Script ou démo locale ---------- */
