@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ghosty Companion — Esprit Créatif</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:linear-gradient(135deg,#8B6F47 0%,#A0826D 100%);color:#4a3826;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:24px 16px}
+  header{text-align:center;color:#fff8ec;margin-bottom:18px}
+  header .ghost{font-size:56px;line-height:1}
+  header h1{font-size:30px;margin:6px 0 2px}
+  header p{opacity:.92;font-size:15px}
+  .card{background:#fff8ec;border-radius:24px;box-shadow:0 14px 34px rgba(60,45,25,.35);width:min(1100px,100%);flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;text-align:center;gap:16px;min-height:60vh}
+  .card img.main{max-width:100%;max-height:62vh;object-fit:contain;border-radius:16px;box-shadow:0 8px 22px rgba(60,45,25,.25)}
+  .titre{font-size:26px;font-weight:700}
+  .texte{font-size:17px;line-height:1.5;max-width:640px}
+  .prix{font-size:22px;font-weight:700;color:#8B6F47}
+  .attente{font-size:64px}
+  footer{color:#fff8ec;opacity:.9;font-size:13px;margin-top:14px;text-align:center}
+  .back{position:fixed;top:10px;left:10px;z-index:9;background:#fff8ec;color:#4a3826;padding:8px 14px;border-radius:999px;text-decoration:none;font-size:14px;box-shadow:0 2px 8px #0003}
+</style>
+</head>
+<body>
+<a class="back" href="./">← Retour à l'accueil</a>
+<header>
+  <div class="ghost">👻</div>
+  <h1>Ghosty Companion</h1>
+  <p>L'écran compagnon de Ghosty — Esprit Créatif</p>
+</header>
+<div class="card" id="carte">
+  <div class="attente">👻</div>
+  <div class="titre">Ghosty prépare quelque chose…</div>
+  <div class="texte">Quand Ghosty génère un rendu ou un fichier, il s'affichera ici en grand. Au repos, cet écran présentera les trouvailles de Ghosty.</div>
+</div>
+<footer id="etat">En attente de Ghosty…</footer>
+<script>
+(function(){
+  var carte=document.getElementById('carte'), etat=document.getElementById('etat');
+  var dernier=null;
+  function afficher(item){
+    if(!item){return;}
+    var cle=JSON.stringify(item);
+    if(cle===dernier)return; dernier=cle;
+    var html='';
+    if(item.image)html+='<img class="main" src="'+item.image+'" alt="">';
+    if(item.titre)html+='<div class="titre">'+item.titre+'</div>';
+    if(item.texte)html+='<div class="texte">'+item.texte+'</div>';
+    if(item.prix)html+='<div class="prix">'+item.prix+'</div>';
+    carte.innerHTML=html||carte.innerHTML;
+    etat.textContent='Affiché par Ghosty à '+new Date().toLocaleTimeString('fr-FR');
+  }
+  // Démo via l'adresse : ?titre=...&texte=...&image=...
+  var q=new URLSearchParams(location.search);
+  if(q.get('titre')||q.get('texte')||q.get('image')){
+    afficher({titre:q.get('titre'),texte:q.get('texte'),image:q.get('image'),prix:q.get('prix')});
+  }
+  // Boîte aux lettres backend (branchée quand l'URL sera renseignée)
+  var backend=localStorage.getItem('ghosty-backend-url')||'';
+  var token=localStorage.getItem('ghosty-device-token')||'';
+  if(backend){
+    setInterval(function(){
+      fetch(backend,{method:'POST',headers:{'Content-Type':'text/plain'},
+        body:JSON.stringify({type:'companion_lire',token:token})})
+        .then(function(r){return r.json();})
+        .then(function(d){if(d&&d.item)afficher(d.item);})
+        .catch(function(){});
+    },3000);
+    etat.textContent='Connecté à Ghosty, en attente d\'affichage…';
+  }
+})();
+</script>
+</body>
+</html>
