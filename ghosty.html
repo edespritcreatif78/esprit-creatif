@@ -245,25 +245,6 @@
       <input id="voiceOn" type="checkbox" checked>
       <label for="voiceOn">Ghosty répond à voix haute</label>
     </div>
-    <label for="voiceTest">Essai des voix Google (temporaire, pour choisir la voix de Ghosty)</label>
-    <select id="voiceTest">
-      <option value="fr-FR-Chirp3-HD-Puck">Chirp 3 HD — Puck</option>
-      <option value="fr-FR-Chirp3-HD-Fenrir" selected>Chirp 3 HD — Fenrir (choisie)</option>
-      <option value="fr-FR-Chirp3-HD-Fenrir|2">Fenrir, plus aiguë (+2 demi-tons)</option>
-      <option value="fr-FR-Chirp3-HD-Fenrir|4">Fenrir, encore plus aiguë (+4, enfantine)</option>
-      <option value="fr-FR-Chirp3-HD-Fenrir|-2">Fenrir, plus grave (−2 demi-tons)</option>
-      <option value="fr-FR-Chirp3-HD-Fenrir|0|0.88">Fenrir, plus lente et douce</option>
-      <option value="fr-FR-Chirp3-HD-Fenrir|2|0.92">Fenrir, aiguë +2 et douce</option>
-      <option value="fr-FR-Chirp3-HD-Orus">Chirp 3 HD — Orus</option>
-      <option value="fr-FR-Chirp3-HD-Charon">Chirp 3 HD — Charon</option>
-      <option value="fr-FR-Chirp3-HD-Achird">Chirp 3 HD — Achird</option>
-      <option value="fr-FR-Chirp3-HD-Sadaltager">Chirp 3 HD — Sadaltager</option>
-      <option value="fr-FR-Wavenet-B|2">WaveNet B, hauteur +2</option>
-      <option value="fr-FR-Wavenet-B|4">WaveNet B, hauteur +4</option>
-      <option value="fr-FR-Wavenet-D|2">WaveNet D, hauteur +2</option>
-      <option value="fr-FR-Wavenet-D|4">WaveNet D, hauteur +4</option>
-    </select>
-    <button id="voiceTestBtn" type="button">Écouter cette voix</button>
     <button id="saveSettings" type="button">Enregistrer les réglages</button>
     <p class="note">
       Sans adresse de backend, Ghosty tourne en mode démo : il répète et répond
@@ -343,7 +324,7 @@ const sleepDelayInput = document.getElementById("sleepDelay");
 const confirmPanel = document.getElementById("confirmPanel");
 
 const SETTINGS_KEY = "ghosty-front-settings";
-let settings = { backendUrl: "", deviceToken: "", voiceOn: true, sleepDelay: 60, voixGoogle: "fr-FR-Chirp3-HD-Fenrir" };
+let settings = { backendUrl: "", deviceToken: "", voiceOn: true, sleepDelay: 60, voixGoogle: "fr-FR-Chirp3-HD-Fenrir|2" };
 try { settings = Object.assign(settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}")); } catch (e) { /* réglages illisibles : on repart des valeurs par défaut */ }
 backendUrlInput.value = settings.backendUrl || "";
 deviceTokenInput.value = settings.deviceToken || "";
@@ -360,18 +341,6 @@ document.getElementById("saveSettings").addEventListener("click", () => {
     ? "Réglages enregistrés, Ghosty est branché sur ton backend."
     : "Réglages enregistrés, Ghosty reste en mode démo.");
   setState("idle", settings.backendUrl ? "Prêt, je t'écoute" : "Mode démo, touche le micro");
-});
-const voiceTestInput = document.getElementById("voiceTest");
-voiceTestInput.value = settings.voixGoogle || "fr-FR-Chirp3-HD-Fenrir";
-document.getElementById("voiceTestBtn").addEventListener("click", async () => {
-  settings.voixGoogle = voiceTestInput.value;
-  localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-  addMessage("system", "Essai de la voix " + voiceTestInput.options[voiceTestInput.selectedIndex].text + "…");
-  const sourceVoix = await speak("Bonjour Edouardo, je suis à ton écoute. Ton minuteur de séchage est terminé. Branche-moi, je commence à fatiguer.", voiceTestInput.value);
-  addMessage("system", sourceVoix === "google"
-    ? "✓ C'était bien la voix Google " + voiceTestInput.value.split("|")[0] + "."
-    : "⚠ C'était la voix du navigateur, pas Google. Raison : " + (derniereErreurVoix || "inconnue"));
-  setState("idle", "Prêt, je t'écoute");
 });
 
 let sleepTimer = null;
@@ -459,7 +428,7 @@ let derniereErreurVoix = "";
 async function demanderAudioGoogle(text, voixChoisie) {
   derniereErreurVoix = "";
   if (!settings.backendUrl) { derniereErreurVoix = "backend non renseigné dans les réglages"; return null; }
-  const choix = String(voixChoisie || settings.voixGoogle || "fr-FR-Chirp3-HD-Fenrir").split("|");
+  const choix = String(voixChoisie || settings.voixGoogle || "fr-FR-Chirp3-HD-Fenrir|2").split("|");
   const payload = { type: "voix_synthese", texte: text, voix: choix[0], token: settings.deviceToken || "" };
   if (choix[1]) payload.pitch = Number(choix[1]);
   if (choix[2]) payload.rate = Number(choix[2]);
@@ -471,8 +440,14 @@ async function demanderAudioGoogle(text, voixChoisie) {
   if (!res.ok) { derniereErreurVoix = "backend HTTP " + res.status; return null; }
   const data = await res.json();
   if (!data.audioBase64) {
+    // Diagnostic : si le backend répond autre chose que de l'audio
+    // (ancien code qui ignore voix_synthese, jeton refusé…), montrer
+    // sa réponse exacte au lieu d'un message générique.
     derniereErreurVoix = data.voixErreur ||
-      "le backend n'a pas renvoyé d'audio (ancienne version déployée ?)";
+      (data.reponse
+        ? "le backend a répondu « " + String(data.reponse).slice(0, 160) +
+          " » au lieu d'audio : ce n'est pas le nouveau code qui répond à cette adresse"
+        : "le backend n'a pas renvoyé d'audio (ancienne version déployée ?)");
   }
   return data.audioBase64 || null;
 }
