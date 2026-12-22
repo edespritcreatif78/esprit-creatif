@@ -362,7 +362,10 @@ document.getElementById("voiceTestBtn").addEventListener("click", async () => {
   settings.voixGoogle = voiceTestInput.value;
   localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
   addMessage("system", "Essai de la voix " + voiceTestInput.options[voiceTestInput.selectedIndex].text + "…");
-  await speak("Bonjour Edouardo, je suis à ton écoute. Ton minuteur de séchage est terminé. Branche-moi, je commence à fatiguer.", voiceTestInput.value);
+  const sourceVoix = await speak("Bonjour Edouardo, je suis à ton écoute. Ton minuteur de séchage est terminé. Branche-moi, je commence à fatiguer.", voiceTestInput.value);
+  addMessage("system", sourceVoix === "google"
+    ? "✓ C'était bien la voix Google " + voiceTestInput.value.split("|")[0] + "."
+    : "⚠ C'était la voix du navigateur, pas Google. Raison : " + (derniereErreurVoix || "inconnue"));
   setState("idle", "Prêt, je t'écoute");
 });
 
@@ -447,8 +450,10 @@ function parlerNavigateur(text) {
     speechSynthesis.speak(utter);
   });
 }
+let derniereErreurVoix = "";
 async function demanderAudioGoogle(text, voixChoisie) {
-  if (!settings.backendUrl) return null;
+  derniereErreurVoix = "";
+  if (!settings.backendUrl) { derniereErreurVoix = "backend non renseigné dans les réglages"; return null; }
   const choix = String(voixChoisie || settings.voixGoogle || "fr-FR-Chirp3-HD-Puck").split("|");
   const payload = { type: "voix_synthese", texte: text, voix: choix[0], token: settings.deviceToken || "" };
   if (choix[1]) payload.pitch = Number(choix[1]);
@@ -457,8 +462,12 @@ async function demanderAudioGoogle(text, voixChoisie) {
     headers: { "Content-Type": "text/plain;charset=utf-8" },
     body: JSON.stringify(payload)
   });
-  if (!res.ok) return null;
+  if (!res.ok) { derniereErreurVoix = "backend HTTP " + res.status; return null; }
   const data = await res.json();
+  if (!data.audioBase64) {
+    derniereErreurVoix = data.voixErreur ||
+      "le backend n'a pas renvoyé d'audio (ancienne version déployée ?)";
+  }
   return data.audioBase64 || null;
 }
 function jouerAudioBase64(base64) {
@@ -476,9 +485,10 @@ async function speak(text, voixChoisie) {
   setState("speaking", "Ghosty te répond…");
   try {
     const audio = await demanderAudioGoogle(text, voixChoisie);
-    if (audio) { await jouerAudioBase64(audio); return; }
-  } catch (e) { /* repli navigateur ci-dessous */ }
+    if (audio) { await jouerAudioBase64(audio); return "google"; }
+  } catch (e) { derniereErreurVoix = "appel backend impossible : " + e.message; }
   await parlerNavigateur(text);
+  return "navigateur";
 }
 
 /* ---------- Cerveau : backend Apps Script ou démo locale ---------- */
