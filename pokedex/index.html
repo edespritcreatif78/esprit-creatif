@@ -51,8 +51,8 @@ let actuel=25, tous=[];
 async function liste(){
   ecran.textContent='Chargement de la liste…';
   if(!tous.length){
-    const r=await fetch('https://pokeapi.co/api/v2/pokemon?limit=1025');
-    tous=(await r.json()).results.map((p,i)=>({id:i+1,nom:p.name}));
+    const noms=await fetch('noms-fr.json').then(r=>r.json());
+    tous=Object.keys(noms).map(id=>({id:+id,nom:noms[id]}));
   }
   afficherListe(tous.slice(0,151));
 }
@@ -78,7 +78,39 @@ async function fiche(id){
     <p class="desc">${desc.replace(/\f/g,' ')}</p>
     <div class="stats">${p.stats.map(st=>`<div class="stat"><span>${statsFr[st.stat.name]||st.stat.name}</span><b>${st.base_stat}</b><span class="barre"><i style="width:${Math.min(100,st.base_stat/2)}%"></i></span></div>`).join('')}</div>
     ${p.cries&&p.cries.latest?`<button onclick="new Audio('${p.cries.latest}').play()">🔊 Cri</button>`:''}
+    <div id="evolutions" style="margin-top:14px">Évolutions : chargement…</div>
   </div>`;
+  evolutions(s);
+}
+async function evolutions(s){
+  const zone=document.getElementById('evolutions');
+  try{
+    const chaine=await fetch(s.evolution_chain.url).then(r=>r.json());
+    const noms=await fetch('noms-fr.json').then(r=>r.json());
+    const etapes=[];
+    (function parcourir(n,detail){
+      const id=+n.species.url.split('/').filter(Boolean).pop();
+      etapes.push({id,nom:noms[id]||n.species.name,detail});
+      n.evolves_to.forEach(e=>parcourir(e,e.evolution_details[0]||{}));
+    })(chaine.chain,null);
+    if(etapes.length<2){zone.innerHTML='<b>Évolution :</b> aucune';return;}
+    zone.innerHTML='<b>Famille d\'évolution</b><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px">'+
+      etapes.map((e,i)=>`<div class="carte" onclick="fiche(${e.id})" style="min-width:110px"><img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${e.id}.png" alt=""><div class="nom">${e.nom}</div><div style="font-size:12px">${i===0?'Base':methode(e.detail)}</div></div>`).join('<div style="align-self:center;font-size:22px">→</div>')+'</div>';
+  }catch(e){zone.textContent='Évolutions indisponibles';}
+}
+function methode(d){
+  if(!d)return '';
+  const objets={'fire-stone':'Pierre Feu','water-stone':'Pierre Eau','thunder-stone':'Pierre Foudre','leaf-stone':'Pierre Plante','moon-stone':'Pierre Lune','sun-stone':'Pierre Soleil','shiny-stone':'Pierre Éclat','dusk-stone':'Pierre Nuit','dawn-stone':'Pierre Aube','ice-stone':'Pierre Glace','oval-stone':'Pierre Ovale','kings-rock':'Roche Royale','metal-coat':'Peau Métal','dragon-scale':'Écaille Draco','up-grade':'Améliorator','dubious-disc':'CD Douteux','protector':'Protecteur','electirizer':'Électriseur','magmarizer':'Magmariseur','reaper-cloth':'Tissu Fauche','prism-scale':'Bel\'Écaille','sachet':'Sachet Senteur','whipped-dream':'Chantibonbon','razor-claw':'Griffe Rasoir','razor-fang':'Croc Rasoir','deep-sea-tooth':'Dent Océan','deep-sea-scale':'Écaille Océan','linking-cord':'Câble de Liaison'};
+  if(d.min_level)return 'Niveau '+d.min_level;
+  if(d.item)return objets[d.item.name]||d.item.name.replace(/-/g,' ');
+  if(d.trigger&&d.trigger.name==='trade')return 'Échange'+(d.held_item?' avec '+(objets[d.held_item.name]||d.held_item.name):'');
+  if(d.min_happiness)return 'Bonheur élevé'+(d.time_of_day?' ('+(d.time_of_day==='day'?'jour':'nuit')+')':'');
+  if(d.min_affection)return 'Affection élevée';
+  if(d.known_move)return 'Connaître '+d.known_move.name.replace(/-/g,' ');
+  if(d.location)return 'Lieu spécial';
+  if(d.held_item)return 'Tenir '+(objets[d.held_item.name]||d.held_item.name)+(d.time_of_day?' ('+(d.time_of_day==='day'?'jour':'nuit')+')':'');
+  if(d.time_of_day)return d.time_of_day==='day'?'Le jour':'La nuit';
+  return 'Méthode spéciale';
 }
 document.getElementById('prec').onclick=()=>fiche(actuel-1);
 document.getElementById('suiv').onclick=()=>fiche(actuel+1);
@@ -87,7 +119,7 @@ document.getElementById('recherche').addEventListener('input',e=>{
   const q=e.target.value.trim().toLowerCase();
   if(!q){liste();return;}
   if(/^\d+$/.test(q)){fiche(+q);return;}
-  afficherListe(tous.filter(p=>p.nom.includes(q)).slice(0,60));
+  const sans=a=>a.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');afficherListe(tous.filter(p=>sans(p.nom).includes(sans(q))).slice(0,60));
 });
 liste().then(()=>fiche(25));
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
