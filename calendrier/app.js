@@ -39,6 +39,19 @@ const today = new Date();
 monthSelect.value = String(today.getMonth());
 yearInput.value = String(today.getFullYear());
 
+// Réglages depuis l'adresse (Ghosty) : ?mois=11&annee=2026&jour=20&ligne1=naissance&ligne2=Mirabel
+(function () {
+  const q = new URLSearchParams(location.search);
+  const mois = parseInt(q.get("mois"), 10);
+  if (mois >= 1 && mois <= 12) monthSelect.value = String(mois - 1);
+  const annee = parseInt(q.get("annee"), 10);
+  if (annee >= 1900 && annee <= 2100) yearInput.value = String(annee);
+  const jour = parseInt(q.get("jour"), 10);
+  if (jour >= 1 && jour <= 31) dateInput.value = String(jour);
+  if (q.get("ligne1")) messageLine1Input.value = q.get("ligne1").slice(0, 40);
+  if (q.get("ligne2")) messageLine2Input.value = q.get("ligne2").slice(0, 40);
+})();
+
 function escapeXml(value) {
   return String(value).replace(/[&<>]/g, function (character) {
     switch (character) {
