@@ -596,22 +596,35 @@ function sonnerMinuteur(nom) {
 async function gererCommandeTemps(question) {
   const q = question.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .replace(/['\u2019]/g, "'");
-  // Calendrier : « genere le calendrier du 20 novembre 2026, ligne 1 naissance, ligne 2 Mirabel »
+  // Calendrier : « genere le calendrier du 20 novembre 2026 ligne 1 naissance ligne 2 Mirabel »
+  // Virgules facultatives (la transcription vocale n'en met pas toujours),
+  // lignes dans n'importe quel ordre, date aussi en 20/11/2026.
   if (/calendrier/.test(q)) {
     const moisNoms = {janvier:1,fevrier:2,mars:3,avril:4,mai:5,juin:6,juillet:7,aout:8,septembre:9,octobre:10,novembre:11,decembre:12};
+    const moisLabels = ["", "janvier", "fevrier", "mars", "avril", "mai", "juin", "juillet", "aout", "septembre", "octobre", "novembre", "decembre"];
+    let jour = null, mois = null, annee = null;
     const dm = q.match(/(\d{1,2})\s+(janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)\s+(\d{4})/);
-    const l1 = question.match(/ligne\s*1\s*[:]?\s*([^,;]+)/i);
-    const l2 = question.match(/ligne\s*2\s*[:]?\s*([^,;]+)/i);
-    if (dm) {
-      const params = new URLSearchParams({mois: moisNoms[dm[2]], annee: dm[3], jour: dm[1]});
-      if (l1) params.set("ligne1", l1[1].trim());
-      if (l2) params.set("ligne2", l2[1].trim());
+    const dn = q.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/);
+    if (dm) { jour = dm[1]; mois = moisNoms[dm[2]]; annee = dm[3]; }
+    else if (dn && +dn[2] >= 1 && +dn[2] <= 12) { jour = dn[1]; mois = +dn[2]; annee = dn[3]; }
+    const borne = "(?=\\s*,?\\s*(?:ligne\\s*(?:1|2|une|deux)|premi[èe]re\\s+ligne|deuxi[èe]me\\s+ligne)\\b|[,;]|$)";
+    const m1 = question.match(new RegExp("(?:ligne\\s*(?:1|une)|premi[èe]re\\s+ligne)\\s*:?\\s*(.+?)" + borne, "i"));
+    const m2 = question.match(new RegExp("(?:ligne\\s*(?:2|deux)|deuxi[èe]me\\s+ligne)\\s*:?\\s*(.+?)" + borne, "i"));
+    const ligne1 = m1 ? m1[1].trim().replace(/\s+et$/i, "") : null;
+    const ligne2 = m2 ? m2[1].trim().replace(/\s+et$/i, "") : null;
+    if (jour) {
+      const params = new URLSearchParams({mois: mois, annee: annee, jour: jour});
+      if (ligne1) params.set("ligne1", ligne1);
+      if (ligne2) params.set("ligne2", ligne2);
       const url = "https://edespritcreatif78.github.io/esprit-creatif/calendrier/?" + params.toString();
       window.open(url, "_blank");
-      return "Calendrier du " + dm[1] + " " + dm[2] + " " + dm[3] + " ouvert" +
-        (l1 ? ", ligne 1 " + l1[1].trim() : "") + (l2 ? ", ligne 2 " + l2[1].trim() : "") +
+      return "Calendrier du " + jour + " " + moisLabels[mois] + " " + annee + " ouvert" +
+        (ligne1 ? ", ligne 1 " + ligne1 : "") + (ligne2 ? ", ligne 2 " + ligne2 : "") +
         ". Verifie l'apercu, puis telecharge le fichier.";
     }
+    // Simple mention du mot calendrier sans intention de génération :
+    // laisser la question au cerveau (ex. prix d'un calendrier de l'avent).
+    if (!ligne1 && !ligne2 && !/(genere|fais|prepare|ouvre|cree|lance)/.test(q)) return null;
     return "Dis-moi la date complete, par exemple : genere le calendrier du 20 novembre 2026, ligne 1 naissance, ligne 2 Mirabel.";
   }
   // État des chronos/minuteurs : à traiter AVANT la création d'un
