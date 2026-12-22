@@ -1,0 +1,464 @@
+/* ===== RESET ===== */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html, body {
+    height: 100%;
+    width: 100%;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg, #8B6F47 0%, #A0826D 100%);
+    color: #333;
+    display: flex;
+    flex-direction: column;
+}
+
+/* ===== ENTÊTE ===== */
+.header {
+    background: linear-gradient(135deg, #8B6F47 0%, #A0826D 100%);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 15px;
+    padding: 12px 20px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+.logo {
+    width: 50px;
+    height: 50px;
+    object-fit: contain;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2));
+}
+
+.header-text h1 {
+    margin: 0;
+    font-size: 1.7em;
+    font-weight: 800;
+    letter-spacing: 1px;
+    line-height: 1.1;
+}
+
+.header-text p {
+    margin: 2px 0 0 0;
+    font-size: 0.9em;
+    opacity: 0.9;
+    font-weight: 300;
+}
+
+/* ===== CONTENEUR PRINCIPAL ===== */
+.container {
+    flex: 1;
+    display: flex;
+    gap: 20px;
+    padding: 20px;
+    align-items: stretch;
+}
+
+/* ===== ZONES BLANCHES ===== */
+.panel {
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    padding: 20px;
+    overflow-y: auto;
+}
+
+/* ===== SIDEBAR (paramètres) ===== */
+.sidebar {
+    flex: 0 0 320px;
+    align-self: flex-start;
+    max-height: calc(100vh - 90px);
+    background: #fdf9f3;
+    border: 1px solid #e5d9c3;
+    border-radius: 10px;
+    padding: 24px 20px;
+    user-select: none;
+}
+
+.panel-section {
+    margin-bottom: 28px;
+}
+
+.panel-section:last-child {
+    margin-bottom: 0;
+}
+
+/* ===== TITRES DES SECTIONS ===== */
+.section-title {
+    font-size: 17px;
+    font-weight: 600;
+    color: #8B6F47;
+    padding-bottom: 8px;
+    border-bottom: 2px solid #8B6F47;
+    margin: 0 0 18px 0;
+}
+
+/* ===== ZONE DE DROITE (aperçu) ===== */
+.preview {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+#preview {
+    flex: 1;
+    background: #e8e8e8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: auto;
+}
+
+#preview-svg {
+    width: min(90%, 500px);
+    height: auto;
+    background: white;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .15);
+    margin: auto;
+}
+
+/* ===== TRACÉS DE LA BOULE ===== */
+#preview-svg path.ball-cut {
+    fill: none;
+    stroke: #e74c3c;
+    stroke-width: 0.8px;
+    vector-effect: non-scaling-stroke;
+}
+
+/* ===== GRILLE DES MOTIFS ===== */
+.motif-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+}
+
+.motif-tile {
+    aspect-ratio: 1 / 1;
+    border: 2px solid #e5d9c3;
+    border-radius: 8px;
+    background: #ffffff;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px;
+    transition: border-color .15s, box-shadow .15s;
+}
+
+.motif-tile img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+}
+
+.motif-tile:hover {
+    border-color: #A0826D;
+}
+
+.motif-tile.selected {
+    border-color: #8B6F47;
+    box-shadow: 0 0 0 2px rgba(139, 111, 71, .35);
+}
+
+/* ===== OPTION D'OFFSET ===== */
+.control-label {
+    display: block;
+    margin: 0 0 8px;
+    color: #514531;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.input-with-unit {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.input-with-unit input {
+    width: 100%;
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid #cdbb9d;
+    border-radius: 7px;
+    background: #fff;
+    color: #332b20;
+    font: inherit;
+}
+
+.input-with-unit input:focus-visible {
+    outline: 2px solid #8B6F47;
+    outline-offset: 2px;
+}
+
+.input-with-unit span {
+    color: #75654c;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.control-help {
+    margin-top: 7px;
+    color: #786f61;
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+/* ===== CHAMPS DE LA SECTION PRÉNOM ===== */
+
+#font-select,
+#name-input {
+    display: block;
+    width: 100%;
+    min-height: 42px;
+    margin: 6px 0 16px;
+    padding: 9px 11px;
+    border: 1px solid #c5cbd3;
+    border-radius: 6px;
+    background-color: #fff;
+    color: #172b45;
+    font: inherit;
+    font-size: 15px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+#font-select {
+    font-weight: 700;
+}
+
+#name-input {
+    font-weight: 400;
+}
+
+#font-select:focus,
+#name-input:focus {
+    outline: none;
+    border-color: #9b7042;
+    box-shadow: 0 0 0 1px #9b7042;
+}
+
+.panel-section label {
+    display: block;
+    margin-top: 12px;
+    color: #344963;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+#name-input::placeholder {
+    color: #8b929c;
+    opacity: 1;
+}
+
+.font-picker {
+    position: relative;
+    width: 100%;
+}
+
+/* Le select reste présent pour le JavaScript, mais n'est pas affiché. */
+#font-select {
+    display: none;
+}
+
+#font-picker-button {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px 12px;
+    border: 1px solid #c5cbd3;
+    border-radius: 6px;
+    background: #fff;
+    color: #17304f;
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+}
+
+.font-picker-list:not([hidden]) {
+    position: absolute;
+    z-index: 1000;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    display: block;
+    max-height: 220px;
+    overflow-y: auto;
+    box-sizing: border-box;
+    padding: 5px;
+    border: 1px solid #c5cbd3;
+    border-radius: 6px;
+    background: #fff;
+    box-shadow: 0 4px 10px #0002;
+}
+
+.font-picker-option {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 8px 9px;
+    border: 0;
+    border-radius: 4px;
+    background: #fff;
+    color: #17304f;
+    text-align: left;
+    font-size: 17px;
+    cursor: pointer;
+}
+
+.font-picker-option:hover,
+.font-picker-option.selected {
+    background: #e5e5e5;
+}
+
+.export-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 12px;
+  padding: 10px 14px;
+
+  border: 0;
+  border-radius: 7px;
+  background: linear-gradient(135deg, #d8aa78, #b89468);
+  box-shadow: 0 5px 12px rgb(110 76 42 / 22%);
+
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.export-button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 7px 15px rgb(110 76 42 / 28%);
+}
+
+.export-button:active {
+  transform: translateY(0);
+}
+
+.export-dialog {
+    width: min(420px, calc(100% - 32px));
+    padding: 28px;
+    border: 1px solid #eadfce;
+    border-radius: 20px;
+    color: #3e352e;
+    background: #fffdf9;
+    box-shadow: 0 24px 70px rgb(49 34 20 / 25%);
+}
+
+.export-dialog::backdrop {
+    background: rgb(39 32 28 / 55%);
+    backdrop-filter: blur(3px);
+}
+
+.export-dialog__icon {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    margin-bottom: 14px;
+    place-items: center;
+    border-radius: 50%;
+    color: #a84436;
+    background: #f7e9e3;
+    font-size: 22px;
+}
+
+.export-dialog h2 {
+    margin: 0 0 6px;
+    font-size: 1.35rem;
+}
+
+.export-dialog p {
+    margin: 0 0 22px;
+    color: #756b62;
+}
+
+.export-dialog label {
+    display: block;
+    margin-bottom: 7px;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.export-dialog__filename {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 12px;
+    border: 1px solid #d8c9b8;
+    border-radius: 10px;
+    background: white;
+}
+
+.export-dialog__filename:focus-within {
+    border-color: #a84436;
+    box-shadow: 0 0 0 3px rgb(168 68 54 / 14%);
+}
+
+.export-dialog__filename input {
+    width: 100%;
+    min-width: 0;
+    padding: 9px 0;
+    border: 0;
+    outline: 0;
+    color: inherit;
+    background: transparent;
+    font: inherit;
+}
+
+.export-dialog__filename span {
+    color: #8c8177;
+}
+
+.export-dialog__preview {
+    display: grid;
+    gap: 5px;
+    margin-top: 12px;
+    color: #756b62;
+    font-size: 0.82rem;
+}
+
+.export-dialog__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 24px;
+}
+
+.export-dialog__actions button {
+    padding: 10px 15px;
+    border: 0;
+    border-radius: 9px;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 600;
+}
+
+.export-cancel {
+    color: #51463d;
+    background: #f1ece5;
+}
+
+.export-confirm {
+    color: white;
+    background: #a84436;
+}
+
+.export-confirm:hover {
+    background: #8e382d;
+}
