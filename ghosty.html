@@ -596,6 +596,24 @@ function sonnerMinuteur(nom) {
 async function gererCommandeTemps(question) {
   const q = question.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .replace(/['\u2019]/g, "'");
+  // Calendrier : « genere le calendrier du 20 novembre 2026, ligne 1 naissance, ligne 2 Mirabel »
+  if (/calendrier/.test(q)) {
+    const moisNoms = {janvier:1,fevrier:2,mars:3,avril:4,mai:5,juin:6,juillet:7,aout:8,septembre:9,octobre:10,novembre:11,decembre:12};
+    const dm = q.match(/(\d{1,2})\s+(janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)\s+(\d{4})/);
+    const l1 = question.match(/ligne\s*1\s*[:]?\s*([^,;]+)/i);
+    const l2 = question.match(/ligne\s*2\s*[:]?\s*([^,;]+)/i);
+    if (dm) {
+      const params = new URLSearchParams({mois: moisNoms[dm[2]], annee: dm[3], jour: dm[1]});
+      if (l1) params.set("ligne1", l1[1].trim());
+      if (l2) params.set("ligne2", l2[1].trim());
+      const url = "https://edespritcreatif78.github.io/esprit-creatif/calendrier/?" + params.toString();
+      window.open(url, "_blank");
+      return "Calendrier du " + dm[1] + " " + dm[2] + " " + dm[3] + " ouvert" +
+        (l1 ? ", ligne 1 " + l1[1].trim() : "") + (l2 ? ", ligne 2 " + l2[1].trim() : "") +
+        ". Verifie l'apercu, puis telecharge le fichier.";
+    }
+    return "Dis-moi la date complete, par exemple : genere le calendrier du 20 novembre 2026, ligne 1 naissance, ligne 2 Mirabel.";
+  }
   // État des chronos/minuteurs : à traiter AVANT la création d'un
   // minuteur, sinon « quels minuteurs sont en cours ? » tombe dans
   // la création et Ghosty réclame une durée.
