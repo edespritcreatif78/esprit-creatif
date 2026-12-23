@@ -98,15 +98,18 @@ function meilleurCoup(){
   });
   return meilleur;
 }
-function verifierFin(){
+function verifierFin(prochain){
   if(poses[1]===9&&poses[2]===9){
     if(compte(1)<3){termine=true;return "Ghosty gagne, il ne te reste que deux pions. Belle partie !";}
     if(compte(2)<3){termine=true;return "Tu gagnes ! Ghosty n'a plus que deux pions. Bravo !";}
-    if(!coupsPossibles(1,plateau,9).length){termine=true;return "Tu es bloqué, Ghosty gagne cette fois.";}
-    if(!coupsPossibles(2,plateau,9).length){termine=true;return "Ghosty est bloqué, tu gagnes !";}
+    // Bloqué ne compte qu'au début de son propre tour : le coup
+    // adverse qui suit peut encore libérer une case.
+    if(prochain===1&&!coupsPossibles(1,plateau,9).length){termine=true;return "Tu es bloqué, Ghosty gagne cette fois.";}
+    if(prochain===2&&!coupsPossibles(2,plateau,9).length){termine=true;return "Ghosty est bloqué, tu gagnes !";}
   }
   return null;
 }
+function joueurGagne(fin){return !!fin&&(/Tu gagnes/.test(fin)||/Ghosty est bloqué/.test(fin));}
 function tourGhosty(){
   if(termine)return;
   const coup=meilleurCoup();
@@ -114,14 +117,20 @@ function tourGhosty(){
   if(coup.de!==null)plateau[coup.de]=0;else poses[2]++;
   plateau[coup.vers]=2;
   let msg="Ghosty a joué.";
-  if(coup.retrait!==undefined&&coup.retrait!==null){plateau[coup.retrait]=0;setTimeout(()=>{juiceMoulin(coup.vers);juiceRetrait();},50);msg="Moulin pour Ghosty ! Il te retire un pion.";envoyerEvenement("Moulin ! Je te retire un pion.","fier");}
-  const fin=verifierFin();
-  if(fin&&/Tu gagnes|bloqué/.test(fin))juiceVictoire();if(fin)envoyerEvenement(fin,/Tu gagnes|bloqué/.test(fin)?"sonne":"fier");dessiner(fin||msg+" À toi.");
+  const moulin=coup.retrait!==undefined&&coup.retrait!==null;
+  if(moulin){plateau[coup.retrait]=0;setTimeout(()=>{juiceMoulin(coup.vers);juiceRetrait();},50);msg="Moulin pour Ghosty ! Il te retire un pion.";}
+  const fin=verifierFin(1);
+  if(joueurGagne(fin))juiceVictoire();
+  // Un seul événement : deux envois coup sur coup, le second
+  // écraserait le premier avant que Ghosty le lise.
+  if(fin)envoyerEvenement((moulin?"Moulin ! Je te retire un pion. ":"")+fin,joueurGagne(fin)?"sonne":"fier");
+  else if(moulin)envoyerEvenement("Moulin ! Je te retire un pion.","fier");
+  dessiner(fin||msg+" À toi.");
 }
 function clic(i){
   if(termine)return;
   if(retrait){
-    if(retraitsPossibles(1,plateau).includes(i)){plateau[i]=0;retrait=false;juiceRetrait();const fin=verifierFin();dessiner(fin||"Pion retiré. Ghosty réfléchit…");if(!fin)setTimeout(tourGhosty,600);}
+    if(retraitsPossibles(1,plateau).includes(i)){plateau[i]=0;retrait=false;juiceRetrait();const fin=verifierFin(2);if(fin){if(joueurGagne(fin))juiceVictoire();envoyerEvenement(fin,joueurGagne(fin)?"sonne":"fier");}dessiner(fin||"Pion retiré. Ghosty réfléchit…");if(!fin)setTimeout(tourGhosty,600);}
     return;
   }
   if(poses[1]<9){
@@ -137,12 +146,12 @@ function clic(i){
   }else if(plateau[i]===1){selection=i;dessiner("Pion choisi, touche sa destination.");}
 }
 function apresCoupJoueur(i){
-  if(dansMoulin(i)){retrait=true;setTimeout(()=>juiceMoulin(i),50);envoyerEvenement("Aie, moulin pour toi. Bien joue, retire-moi un pion.","panique");dessiner("Moulin ! Touche un pion de Ghosty à retirer.");return;}
-  const fin=verifierFin();dessiner(fin||"Ghosty réfléchit…");if(!fin)setTimeout(tourGhosty,600);
+  if(dansMoulin(i)){retrait=true;setTimeout(()=>juiceMoulin(i),50);envoyerEvenement("Aïe, moulin pour toi ! Bien joué, retire-moi un pion.","panique");dessiner("Moulin ! Touche un pion de Ghosty à retirer.");return;}
+  const fin=verifierFin(2);if(fin){if(joueurGagne(fin))juiceVictoire();envoyerEvenement(fin,joueurGagne(fin)?"sonne":"fier");}dessiner(fin||"Ghosty réfléchit…");if(!fin)setTimeout(tourGhosty,600);
 }
 function visage(msg){
   const v=document.getElementById('visage');
-  if(/Tu gagnes|bloqué, tu/.test(msg))v.textContent='😵';
+  if(joueurGagne(msg))v.textContent='😵';
   else if(/Ghosty gagne|Moulin pour Ghosty/.test(msg))v.textContent='😏';
   else if(/Moulin !/.test(msg))v.textContent='😱';
   else if(/réfléchit/.test(msg))v.textContent='🤔';
@@ -180,7 +189,7 @@ function envoyerEvenement(texte,humeur){
 function juiceMoulin(i){
   const svg=document.getElementById('plateau');
   const cercles=svg.querySelectorAll('circle');
-  MOULINS.filter(m=>m.includes(i)).forEach(m=>m.forEach(x=>{if(cercles[x])cercles[x].classList.add('juice-pop');}));
+  MOULINS.filter(m=>m.includes(i)&&m.every(x=>plateau[x]===plateau[i])).forEach(m=>m.forEach(x=>{if(cercles[x])cercles[x].classList.add('juice-pop');}));
 }
 function juiceRetrait(){
   const carte=document.querySelector('.carte');
