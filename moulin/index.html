@@ -53,7 +53,17 @@ const POS=[[8,8],[50,8],[92,8],[24,24],[50,24],[76,24],[40,40],[50,40],[60,40],[
 const VOISINS=[[1,9],[0,2,4],[1,14],[4,10],[1,3,5,7],[4,13],[7,11],[4,6,8],[7,12],[0,10,21],[3,9,11,18],[6,10,15],[8,13,17],[5,12,14,20],[2,13,23],[11,16],[15,17,19],[12,16],[10,19],[16,18,20,22],[13,19],[9,22],[19,21,23],[14,22]];
 const MOULINS=[[0,1,2],[3,4,5],[6,7,8],[9,10,11],[12,13,14],[15,16,17],[18,19,20],[21,22,23],[0,9,21],[3,10,18],[6,11,15],[1,4,7],[16,19,22],[8,12,17],[5,13,20],[2,14,23]];
 let plateau,poses,selection,phase,retrait,termine;
-function nouvellePartie(){plateau=Array(24).fill(0);poses={1:0,2:0};selection=null;phase='pose';retrait=false;termine=false;dessiner("À toi de poser un pion.");}
+let tourGhostyEnCours=false,numeroPartie=0;
+function nouvellePartie(){numeroPartie++;tourGhostyEnCours=false;plateau=Array(24).fill(0);poses={1:0,2:0};selection=null;phase='pose';retrait=false;termine=false;dessiner("À toi de poser un pion.");}
+function planifierTourGhosty(){
+  // Verrouille le plateau pendant que Ghosty « réfléchit » : sans ça,
+  // un tap rapide (ou impatient) permet de jouer deux fois de suite,
+  // et une nouvelle partie lancée entre-temps recevait le coup de
+  // Ghosty de l'ancienne partie.
+  tourGhostyEnCours=true;
+  const partie=numeroPartie;
+  setTimeout(()=>{if(partie!==numeroPartie)return;tourGhosty();},600);
+}
 function compte(j){return plateau.filter(v=>v===j).length;}
 function dansMoulin(i,p){p=p||plateau;const j=p[i];return j&&MOULINS.some(m=>m.includes(i)&&m.every(x=>p[x]===j));}
 function coupsPossibles(j,p,posesJ){
@@ -111,6 +121,7 @@ function verifierFin(prochain){
 }
 function joueurGagne(fin){return !!fin&&(/Tu gagnes/.test(fin)||/Ghosty est bloqué/.test(fin));}
 function tourGhosty(){
+  tourGhostyEnCours=false;
   if(termine)return;
   const coup=meilleurCoup();
   if(!coup){termine=true;dessiner("Ghosty est bloqué, tu gagnes !");return;}
@@ -128,9 +139,9 @@ function tourGhosty(){
   dessiner(fin||msg+" À toi.");
 }
 function clic(i){
-  if(termine)return;
+  if(termine||tourGhostyEnCours)return;
   if(retrait){
-    if(retraitsPossibles(1,plateau).includes(i)){plateau[i]=0;retrait=false;juiceRetrait();const fin=verifierFin(2);if(fin){if(joueurGagne(fin))juiceVictoire();envoyerEvenement(fin,joueurGagne(fin)?"sonne":"fier");}dessiner(fin||"Pion retiré. Ghosty réfléchit…");if(!fin)setTimeout(tourGhosty,600);}
+    if(retraitsPossibles(1,plateau).includes(i)){plateau[i]=0;retrait=false;juiceRetrait();const fin=verifierFin(2);if(fin){if(joueurGagne(fin))juiceVictoire();envoyerEvenement(fin,joueurGagne(fin)?"sonne":"fier");}dessiner(fin||"Pion retiré. Ghosty réfléchit…");if(!fin)planifierTourGhosty();}
     return;
   }
   if(poses[1]<9){
@@ -147,7 +158,7 @@ function clic(i){
 }
 function apresCoupJoueur(i){
   if(dansMoulin(i)){retrait=true;setTimeout(()=>juiceMoulin(i),50);envoyerEvenement("Aïe, moulin pour toi ! Bien joué, retire-moi un pion.","panique");dessiner("Moulin ! Touche un pion de Ghosty à retirer.");return;}
-  const fin=verifierFin(2);if(fin){if(joueurGagne(fin))juiceVictoire();envoyerEvenement(fin,joueurGagne(fin)?"sonne":"fier");}dessiner(fin||"Ghosty réfléchit…");if(!fin)setTimeout(tourGhosty,600);
+  const fin=verifierFin(2);if(fin){if(joueurGagne(fin))juiceVictoire();envoyerEvenement(fin,joueurGagne(fin)?"sonne":"fier");}dessiner(fin||"Ghosty réfléchit…");if(!fin)planifierTourGhosty();
 }
 function visage(msg){
   const v=document.getElementById('visage');
@@ -169,7 +180,8 @@ function dessiner(msg){visage(msg);
     const cls=v===1?'pion-joueur':v===2?'pion-ghosty':'case';
     const sel=selection===i?' sel':'';
     const cible=retrait&&retraitsPossibles(1,plateau).includes(i)?' possible':'';
-    h+=`<circle class="${cls}${sel}${cible}" cx="${p[0]}" cy="${p[1]}" r="${v?4.2:2.6}" onclick="clic(${i})"/>`;
+    h+=`<circle class="pt ${cls}${sel}${cible}" cx="${p[0]}" cy="${p[1]}" r="${v?4.2:2.6}"/>`;
+    h+=`<circle cx="${p[0]}" cy="${p[1]}" r="5" fill="transparent" style="cursor:pointer" onclick="clic(${i})"/>`;
     if(v===2)h+=`<text x="${p[0]}" y="${p[1]+1.6}" text-anchor="middle" font-size="4.4" pointer-events="none">👻</text>`;
   });
   svg.innerHTML=h;
@@ -188,7 +200,7 @@ function envoyerEvenement(texte,humeur){
 }
 function juiceMoulin(i){
   const svg=document.getElementById('plateau');
-  const cercles=svg.querySelectorAll('circle');
+  const cercles=svg.querySelectorAll('circle.pt');
   MOULINS.filter(m=>m.includes(i)&&m.every(x=>plateau[x]===plateau[i])).forEach(m=>m.forEach(x=>{if(cercles[x])cercles[x].classList.add('juice-pop');}));
 }
 function juiceRetrait(){
