@@ -1086,8 +1086,8 @@ document.addEventListener("pointerdown", () => {
 let dernierEvenementJeu=0;
 setInterval(async()=>{
   try{
-    if(!settings.backendUrl||!settings.token)return;
-    const res=await fetch(settings.backendUrl,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({type:'jeu_lire',token:settings.token})});
+    if(!settings.backendUrl||!settings.deviceToken)return;
+    const res=await fetch(settings.backendUrl,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({type:'jeu_lire',token:settings.deviceToken})});
     const data=await res.json();
     const ev=data.evenement;
     if(ev&&ev.quand>dernierEvenementJeu){
