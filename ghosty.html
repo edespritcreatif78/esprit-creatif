@@ -596,6 +596,10 @@ function sonnerMinuteur(nom) {
 async function gererCommandeTemps(question) {
   const q = question.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .replace(/['\u2019]/g, "'");
+  if (/moulin/.test(q) && /(joue|jouer|partie|on fait)/.test(q)) {
+    window.open("https://edespritcreatif78.github.io/esprit-creatif/moulin/", "_blank");
+    return "On joue au moulin ! Le plateau est ouvert, a toi de poser le premier pion. Je suis les pions fantome.";
+  }
   // Calendrier : « genere le calendrier du 20 novembre 2026 ligne 1 naissance ligne 2 Mirabel »
   // Virgules facultatives (la transcription vocale n'en met pas toujours),
   // lignes dans n'importe quel ordre, date aussi en 20/11/2026.
