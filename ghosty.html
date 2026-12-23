@@ -1082,5 +1082,20 @@ document.addEventListener("pointerdown", () => {
 <button onclick="document.getElementById('moulin-cadre').style.display='none'" style="margin-bottom:8px;padding:8px 16px;border-radius:999px;border:0;background:#fff8ec;cursor:pointer">Fermer le jeu</button>
 <iframe src="https://edespritcreatif78.github.io/esprit-creatif/moulin/" style="width:min(560px,96vw);height:82vh;border:0;border-radius:20px"></iframe>
 </div>
+<script>
+let dernierEvenementJeu=0;
+setInterval(async()=>{
+  try{
+    if(!settings.backendUrl||!settings.token)return;
+    const res=await fetch(settings.backendUrl,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({type:'jeu_lire',token:settings.token})});
+    const data=await res.json();
+    const ev=data.evenement;
+    if(ev&&ev.quand>dernierEvenementJeu){
+      if(dernierEvenementJeu!==0&&Date.now()-ev.quand<30000){speak(ev.texte);}
+      dernierEvenementJeu=ev.quand;
+    }
+  }catch(e){}
+},3000);
+</script>
 </body>
 </html>
