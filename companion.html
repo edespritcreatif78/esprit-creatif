@@ -19,15 +19,31 @@
   .attente{font-size:64px}
   footer{color:#fff8ec;opacity:.9;font-size:13px;margin-top:14px;text-align:center}
   .back{position:fixed;top:10px;left:10px;z-index:9;background:#fff8ec;color:#4a3826;padding:8px 14px;border-radius:999px;text-decoration:none;font-size:14px;box-shadow:0 2px 8px #0003}
+  .gear{position:fixed;top:10px;right:10px;z-index:9;background:#fff8ec;color:#4a3826;border:0;padding:8px 14px;border-radius:999px;font-size:14px;box-shadow:0 2px 8px #0003;cursor:pointer}
+  .reglages{display:none;background:#fff8ec;border-radius:18px;box-shadow:0 14px 34px rgba(60,45,25,.35);width:min(640px,100%);padding:20px;margin-bottom:16px;text-align:left}
+  .reglages.ouvert{display:block}
+  .reglages label{display:block;font-size:14px;font-weight:700;margin:12px 0 4px}
+  .reglages input{width:100%;padding:10px;border:1px solid #cbb894;border-radius:10px;font-size:15px;background:#fff}
+  .reglages button{margin-top:16px;background:#8B6F47;color:#fff8ec;border:0;padding:10px 20px;border-radius:999px;font-size:15px;cursor:pointer}
+  .reglages p{font-size:13px;opacity:.85;margin-top:8px;line-height:1.45}
 </style>
 </head>
 <body>
 <a class="back" href="./">← Retour à l'accueil</a>
+<button class="gear" id="boutonReglages" type="button">⚙️ Réglages</button>
 <header>
   <div class="ghost">👻</div>
   <h1>Ghosty Companion</h1>
   <p>L'écran compagnon de Ghosty — Esprit Créatif</p>
 </header>
+<div class="reglages" id="panneauReglages">
+  <label for="backendUrl">Adresse du backend Ghosty (URL /exec)</label>
+  <input id="backendUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+  <label for="deviceToken">Jeton de l'appareil</label>
+  <input id="deviceToken" type="password" placeholder="Le même que dans le front Ghosty" autocomplete="off">
+  <button id="enregistrerReglages" type="button">Enregistrer et brancher</button>
+  <p>Ces réglages restent sur cette tablette, dans son navigateur. Mets la même adresse et le même jeton que dans les réglages du front Ghosty.</p>
+</div>
 <div class="card" id="carte">
   <div class="attente">👻</div>
   <div class="titre">Ghosty prépare quelque chose…</div>
@@ -37,37 +53,125 @@
 <script>
 (function(){
   var carte=document.getElementById('carte'), etat=document.getElementById('etat');
-  var dernier=null;
-  function afficher(item){
-    if(!item){return;}
-    var cle=JSON.stringify(item);
-    if(cle===dernier)return; dernier=cle;
+  var panneau=document.getElementById('panneauReglages');
+  var champBackend=document.getElementById('backendUrl');
+  var champJeton=document.getElementById('deviceToken');
+  var CLE='ghosty-companion-settings';
+  var reglages={backendUrl:'',deviceToken:''};
+  try{ reglages=Object.assign(reglages,JSON.parse(localStorage.getItem(CLE)||'{}')); }catch(e){}
+  // Anciennes clés éventuelles, au cas où
+  if(!reglages.backendUrl) reglages.backendUrl=localStorage.getItem('ghosty-backend-url')||'';
+  if(!reglages.deviceToken) reglages.deviceToken=localStorage.getItem('ghosty-device-token')||'';
+  champBackend.value=reglages.backendUrl;
+  champJeton.value=reglages.deviceToken;
+
+  var dernierAffichage=null;   // signature du contenu affiché
+  var imageChargeeId=null;     // image Drive déjà récupérée
+  var imageChargeeUrl=null;
+  var minuteur=null;
+
+  function echapper(s){
+    return String(s==null?'':s).replace(/[&<>"']/g,function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+
+  function afficherAttente(){
+    if(dernierAffichage==='attente')return;
+    dernierAffichage='attente';
+    carte.innerHTML='<div class="attente">👻</div>'
+      +'<div class="titre">Ghosty prépare quelque chose…</div>'
+      +'<div class="texte">Quand Ghosty génère un rendu ou un fichier, il s\'affichera ici en grand. Au repos, cet écran présentera les trouvailles de Ghosty.</div>';
+  }
+
+  function afficher(item,imageUrl){
+    var signature=JSON.stringify([item.titre||'',item.texte||'',item.prix||'',item.imageId||'',imageUrl?imageUrl.length:0]);
+    if(signature===dernierAffichage)return;
+    dernierAffichage=signature;
     var html='';
-    if(item.image)html+='<img class="main" src="'+item.image+'" alt="">';
-    if(item.titre)html+='<div class="titre">'+item.titre+'</div>';
-    if(item.texte)html+='<div class="texte">'+item.texte+'</div>';
-    if(item.prix)html+='<div class="prix">'+item.prix+'</div>';
-    carte.innerHTML=html||carte.innerHTML;
+    if(imageUrl)html+='<img class="main" src="'+echapper(imageUrl)+'" alt="">';
+    if(item.titre)html+='<div class="titre">'+echapper(item.titre)+'</div>';
+    if(item.texte)html+='<div class="texte">'+echapper(item.texte)+'</div>';
+    if(item.prix)html+='<div class="prix">'+echapper(item.prix)+'</div>';
+    if(html)carte.innerHTML=html;
     etat.textContent='Affiché par Ghosty à '+new Date().toLocaleTimeString('fr-FR');
   }
+
+  function appelerBackend(charge){
+    charge.token=reglages.deviceToken||'';
+    return fetch(reglages.backendUrl,{method:'POST',headers:{'Content-Type':'text/plain'},
+      body:JSON.stringify(charge)}).then(function(r){return r.json();});
+  }
+
+  function interroger(){
+    if(!reglages.backendUrl)return;
+    appelerBackend({type:'ecran_lire'})
+      .then(function(d){
+        if(d&&d.reponse&&/jeton/i.test(d.reponse)){
+          etat.textContent='Jeton refusé par le backend : vérifie les réglages ⚙️';
+          return;
+        }
+        var ecran=d&&d.ecran;
+        if(!ecran||ecran.mode==='galerie'){
+          afficherAttente();
+          etat.textContent='Connecté à Ghosty, en attente d\'affichage…';
+          return;
+        }
+        if(ecran.image){
+          afficher(ecran,ecran.image);
+        }else if(ecran.imageId&&ecran.imageId!==imageChargeeId){
+          // L'image vit dans Drive : on la récupère une seule fois,
+          // pas à chaque interrogation de 3 secondes.
+          appelerBackend({type:'ecran_image',imageId:ecran.imageId})
+            .then(function(d2){
+              if(d2&&d2.image){
+                imageChargeeId=ecran.imageId;
+                imageChargeeUrl=d2.image;
+                afficher(ecran,imageChargeeUrl);
+              }else{
+                afficher(ecran,null);
+              }
+            })
+            .catch(function(){ afficher(ecran,null); });
+        }else{
+          afficher(ecran,ecran.imageId===imageChargeeId?imageChargeeUrl:null);
+        }
+      })
+      .catch(function(){
+        etat.textContent='Backend injoignable pour le moment, je réessaie…';
+      });
+  }
+
+  function brancher(){
+    if(minuteur)clearInterval(minuteur);
+    if(!reglages.backendUrl){
+      etat.textContent='Pas encore branché : ouvre ⚙️ Réglages et mets l\'adresse du backend.';
+      panneau.classList.add('ouvert');
+      return;
+    }
+    etat.textContent='Connecté à Ghosty, en attente d\'affichage…';
+    interroger();
+    minuteur=setInterval(interroger,3000);
+  }
+
+  document.getElementById('boutonReglages').addEventListener('click',function(){
+    panneau.classList.toggle('ouvert');
+  });
+  document.getElementById('enregistrerReglages').addEventListener('click',function(){
+    reglages.backendUrl=champBackend.value.trim();
+    reglages.deviceToken=champJeton.value.trim();
+    localStorage.setItem(CLE,JSON.stringify(reglages));
+    dernierAffichage=null;
+    panneau.classList.remove('ouvert');
+    brancher();
+  });
+
   // Démo via l'adresse : ?titre=...&texte=...&image=...
   var q=new URLSearchParams(location.search);
   if(q.get('titre')||q.get('texte')||q.get('image')){
-    afficher({titre:q.get('titre'),texte:q.get('texte'),image:q.get('image'),prix:q.get('prix')});
+    afficher({titre:q.get('titre'),texte:q.get('texte'),prix:q.get('prix')},q.get('image'));
   }
-  // Boîte aux lettres backend (branchée quand l'URL sera renseignée)
-  var backend=localStorage.getItem('ghosty-backend-url')||'';
-  var token=localStorage.getItem('ghosty-device-token')||'';
-  if(backend){
-    setInterval(function(){
-      fetch(backend,{method:'POST',headers:{'Content-Type':'text/plain'},
-        body:JSON.stringify({type:'companion_lire',token:token})})
-        .then(function(r){return r.json();})
-        .then(function(d){if(d&&d.item)afficher(d.item);})
-        .catch(function(){});
-    },3000);
-    etat.textContent='Connecté à Ghosty, en attente d\'affichage…';
-  }
+  brancher();
 })();
 </script>
 </body>
