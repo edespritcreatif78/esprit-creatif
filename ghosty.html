@@ -600,6 +600,9 @@ async function gererCommandeTemps(question) {
     window.open("https://edespritcreatif78.github.io/esprit-creatif/moulin/", "_blank");
     return "On joue au moulin ! Le plateau est ouvert, a toi de poser le premier pion. Je suis les pions fantome.";
   }
+  if (/moulin/.test(q) && /(regle|comment|explique)/.test(q)) {
+    return "Le moulin se joue en trois temps. D'abord on pose chacun nos neuf pions a tour de role. Ensuite on deplace un pion vers une case voisine libre. Trois pions alignes, c'est un moulin : on retire un pion adverse. A trois pions restants, on peut voler n'importe ou. Celui qui tombe a deux pions ou se retrouve bloque a perdu. Dis-moi on joue au moulin quand tu es pret.";
+  }
   // Calendrier : « genere le calendrier du 20 novembre 2026 ligne 1 naissance ligne 2 Mirabel »
   // Virgules facultatives (la transcription vocale n'en met pas toujours),
   // lignes dans n'importe quel ordre, date aussi en 20/11/2026.

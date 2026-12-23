@@ -25,11 +25,20 @@ button{background:#8B6F47;color:#fff;border:0;padding:10px 18px;border-radius:99
 </head>
 <body>
 <a class="back" href="../">← Retour à l'accueil</a>
-<header><div class="ghost">👻</div><h1>Le Moulin</h1><p>Toi contre Ghosty</p></header>
+<header><div class="ghost" id="visage">👻</div><h1>Le Moulin</h1><p>Toi contre Ghosty</p></header>
 <div class="carte">
 <div id="message"></div><div id="score"></div>
 <svg id="plateau" viewBox="0 0 100 100"></svg>
 <button onclick="nouvellePartie()">Nouvelle partie</button>
+<button onclick="document.getElementById('regles').style.display=document.getElementById('regles').style.display==='block'?'none':'block'">📖 Règles du jeu</button>
+<div id="regles" style="display:none;text-align:left;line-height:1.55;margin-top:10px">
+<p><b>But du jeu :</b> réduire Ghosty à deux pions, ou le bloquer pour qu'il ne puisse plus bouger.</p>
+<p><b>1. La pose :</b> chacun pose ses 9 pions à tour de rôle sur les intersections libres. Tu commences.</p>
+<p><b>2. Le déplacement :</b> une fois les 18 pions posés, à ton tour tu déplaces un pion vers une intersection voisine libre, en suivant les lignes.</p>
+<p><b>3. Le moulin :</b> trois de tes pions alignés sur une ligne forment un moulin. Tu retires alors un pion de Ghosty, de préférence hors d'un moulin. Même chose pour lui.</p>
+<p><b>4. Le vol :</b> quand il ne te reste que trois pions, tu peux « voler » : déplacer ton pion sur n'importe quelle intersection libre.</p>
+<p><b>Fin :</b> celui qui tombe à deux pions ou ne peut plus bouger a perdu.</p>
+</div>
 </div>
 <script>
 const POS=[[8,8],[50,8],[92,8],[24,24],[50,24],[76,24],[40,40],[50,40],[60,40],[8,50],[24,50],[40,50],[60,50],[76,50],[92,50],[40,60],[50,60],[60,60],[24,76],[50,76],[76,76],[8,92],[50,92],[92,92]];
@@ -123,7 +132,15 @@ function apresCoupJoueur(i){
   if(dansMoulin(i)){retrait=true;dessiner("Moulin ! Touche un pion de Ghosty à retirer.");return;}
   const fin=verifierFin();dessiner(fin||"Ghosty réfléchit…");if(!fin)setTimeout(tourGhosty,600);
 }
-function dessiner(msg){
+function visage(msg){
+  const v=document.getElementById('visage');
+  if(/Tu gagnes|bloqué, tu/.test(msg))v.textContent='😵';
+  else if(/Ghosty gagne|Moulin pour Ghosty/.test(msg))v.textContent='😏';
+  else if(/Moulin !/.test(msg))v.textContent='😱';
+  else if(/réfléchit/.test(msg))v.textContent='🤔';
+  else v.textContent='👻';
+}
+function dessiner(msg){visage(msg);
   document.getElementById('message').textContent=msg;
   document.getElementById('score').textContent="Tes pions : "+compte(1)+" posés "+poses[1]+"/9 · Ghosty : "+compte(2)+" posés "+poses[2]+"/9"+(compte(1)===3&&poses[1]===9?" · tu peux voler !":"");
   const svg=document.getElementById('plateau');
