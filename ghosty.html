@@ -597,7 +597,7 @@ async function gererCommandeTemps(question) {
   const q = question.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .replace(/['\u2019]/g, "'");
   if (/moulin/.test(q) && /(joue|jouer|partie|on fait)/.test(q)) {
-    window.open("https://edespritcreatif78.github.io/esprit-creatif/moulin/", "_blank");
+    document.getElementById("moulin-cadre").style.display="flex";
     return "On joue au moulin ! Le plateau est ouvert, a toi de poser le premier pion. Je suis les pions fantome.";
   }
   if (/moulin/.test(q) && /(regle|comment|explique)/.test(q)) {
@@ -1078,5 +1078,9 @@ document.addEventListener("pointerdown", () => {
   if (!greetingSpoken && currentState !== "booting") speakGreeting();
 }, { once: false });
 </script>
+<div id="moulin-cadre" style="display:none;position:fixed;inset:0;background:#000c;z-index:50;flex-direction:column;align-items:center;justify-content:center;padding:10px">
+<button onclick="document.getElementById('moulin-cadre').style.display='none'" style="margin-bottom:8px;padding:8px 16px;border-radius:999px;border:0;background:#fff8ec;cursor:pointer">Fermer le jeu</button>
+<iframe src="https://edespritcreatif78.github.io/esprit-creatif/moulin/" style="width:min(560px,96vw);height:82vh;border:0;border-radius:20px"></iframe>
+</div>
 </body>
 </html>
