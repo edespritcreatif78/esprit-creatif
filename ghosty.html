@@ -623,6 +623,10 @@ async function gererCommandeTemps(question) {
   if (/moulin/.test(q) && /(regle|comment|explique)/.test(q)) {
     return "Le moulin se joue en trois temps. D'abord on pose chacun nos neuf pions a tour de role. Ensuite on deplace un pion vers une case voisine libre. Trois pions alignes, c'est un moulin : on retire un pion adverse. A trois pions restants, on peut voler n'importe ou. Celui qui tombe a deux pions ou se retrouve bloque a perdu. Dis-moi on joue au moulin quand tu es pret.";
   }
+  if (/tangram/.test(q) && /(joue|jouer|partie|on fait)/.test(q)) {
+    window.open("https://edespritcreatif78.github.io/esprit-creatif/tangram/", "_blank");
+    return "On joue au tangram ! Je te propose une silhouette, a toi de la remplir avec les sept pieces.";
+  }
   // Calendrier : « genere le calendrier du 20 novembre 2026 ligne 1 naissance ligne 2 Mirabel »
   // Virgules facultatives (la transcription vocale n'en met pas toujours),
   // lignes dans n'importe quel ordre, date aussi en 20/11/2026.
