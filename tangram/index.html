@@ -38,11 +38,11 @@ button{background:#8B6F47;color:#fff;border:0;padding:10px 16px;border-radius:99
 <script>
 // Pièces du tangram, unité : petit triangle jambes 1. Coordonnées locales centrées.
 const FORMES={
- grand:[[0,0],[2,0],[1,1]],
- moyen:[[0,0],[1.414,0],[0,1.414]],
- petit:[[0,0],[1,0],[0,1]],
- carre:[[0,0],[0.707,0],[0.707,0.707],[0,0.707]],
- para:[[0,0],[1,0],[1.707,0.707],[0.707,0.707]]
+ grand:[[0,0],[4,0],[0,4]],
+ moyen:[[0,0],[2.828,0],[0,2.828]],
+ petit:[[0,0],[2,0],[0,2]],
+ carre:[[0,0],[1.414,0],[1.414,1.414],[0,1.414]],
+ para:[[0,0],[2.828,0],[4.242,1.414],[1.414,1.414]]
 };
 const PIECES=[
  {forme:'grand',couleur:'#e74c3c'},
@@ -59,7 +59,7 @@ const SILHOUETTES=[
  {nom:'la maison',placements:[[0,2,0,0],[2,2,90,0],[1,1,180,0],[0,4,270,0],[2,4,0,0],[1,4,0,0],[0,3,0,0]]},
  {nom:'le bateau',placements:[[0,3,0,0],[2,3,90,0],[1,2,180,0],[0,5,270,0],[2,5,0,0],[1,5,0,0],[0,4,0,0]]}
 ];
-const ECHELLE=11;
+const ECHELLE=6.5;
 let pieces=[],selection=null,idxSil=0,gagne=false;
 function pointsLocaux(p){
   let pts=FORMES[p.forme].map(q=>[q[0],q[1]]);
@@ -71,7 +71,7 @@ function pointsLocaux(p){
 }
 function polygoneSolution(i){
   const pl=SILHOUETTES[idxSil].placements[i];
-  const faux={forme:PIECES[i].forme,x:28+pl[0]*ECHELLE,y:22+pl[1]*ECHELLE,angle:pl[2],retourne:pl[3]};
+  const faux={forme:PIECES[i].forme,x:26+pl[0]*ECHELLE,y:14+pl[1]*ECHELLE,angle:pl[2],retourne:pl[3]};
   return pointsLocaux(faux);
 }
 function nouvelleSilhouette(){
