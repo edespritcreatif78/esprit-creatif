@@ -22,6 +22,7 @@ svg{width:100%;height:auto;touch-action:manipulation;border-radius:12px}
 .sel{stroke:#dc0a2d!important;stroke-width:1.1}
 .destination{fill:#dc0a2d;opacity:.75;cursor:pointer}
 button{background:#8B6F47;color:#fff;border:0;padding:10px 18px;border-radius:999px;font-size:15px;cursor:pointer;margin:6px}
+button.niveau{opacity:.55}button.niveau.actif{opacity:1;outline:3px solid #dc0a2d}
 .back{position:fixed;top:10px;left:10px;background:#fff8ec;color:#4a3826;padding:8px 14px;border-radius:999px;text-decoration:none;font-size:14px;box-shadow:0 2px 8px #0003}
 @keyframes juiceShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 @keyframes juiceGhost{0%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-46px) scale(1.5)}}
@@ -36,6 +37,10 @@ button{background:#8B6F47;color:#fff;border:0;padding:10px 18px;border-radius:99
 <div class="carte">
 <div id="message"></div><div id="score"></div>
 <svg id="plateau" viewBox="0 0 100 100"></svg>
+<div>Niveau de Ghosty :
+<button class="niveau" id="niv-facile" onclick="changerNiveau('facile')">😊 Facile</button>
+<button class="niveau" id="niv-normal" onclick="changerNiveau('normal')">👻 Normal</button>
+<button class="niveau" id="niv-fort" onclick="changerNiveau('fort')">😈 Fort</button></div>
 <button onclick="nouvellePartie()">Nouvelle partie</button>
 <button onclick="reglages()">⚙️ Relier à Ghosty</button>
 <button onclick="document.getElementById('regles').style.display=document.getElementById('regles').style.display==='block'?'none':'block'">📖 Règles du jeu</button>
@@ -200,18 +205,38 @@ function minimax(p,camp,profondeur,alpha,beta){
   }
   return meilleur;
 }
+const NIVEAUX={
+  facile:{profondeur:2,profondeurPrise:3,tolerance:180,erreur:0.25},
+  normal:{profondeur:3,profondeurPrise:4,tolerance:70,erreur:0.08},
+  fort:{profondeur:5,profondeurPrise:6,tolerance:12,erreur:0}
+};
+let niveauGhosty=(typeof localStorage!=='undefined'&&localStorage.getItem('damesNiveau'))||'normal';
+if(!NIVEAUX[niveauGhosty])niveauGhosty='normal';
 function choisirCoupGhosty(p){
   const coups=coupsLegaux(p,GHOSTY);
   if(!coups.length)return null;
+  const cfg=NIVEAUX[niveauGhosty];
+  // En facile/normal, Ghosty laisse parfois passer une occasion.
+  if(Math.random()<cfg.erreur)return coups[Math.floor(Math.random()*coups.length)];
   const prise=coups[0].prises.length>0;
-  const profondeur=prise?6:5;
+  const profondeur=prise?cfg.profondeurPrise:cfg.profondeur;
   const notes=coups.map(coup=>({coup:coup,
     note:minimax(appliquerCoup(p,coup),JOUEUR,profondeur-1,-Infinity,Infinity)}));
   const max=Math.max.apply(null,notes.map(x=>x.note));
-  // Petite part d'aléatoire parmi les coups proches du meilleur :
-  // Ghosty reste battable et pas prévisible.
-  const candidats=notes.filter(x=>x.note>=max-12);
+  const candidats=notes.filter(x=>x.note>=max-cfg.tolerance);
   return candidats[Math.floor(Math.random()*candidats.length)].coup;
+}
+function changerNiveau(n){
+  niveauGhosty=n;localStorage.setItem('damesNiveau',n);majBoutonsNiveau();
+  const dit={facile:"D'accord, je serai gentil... un peu.",normal:"Niveau normal, on joue pour de vrai.",fort:"Niveau fort ? Tu l'auras voulu !"};
+  document.getElementById('message').textContent=dit[n];
+  envoyerEvenement(dit[n],n==='fort'?'fier':'reflechit');
+}
+function majBoutonsNiveau(){
+  ['facile','normal','fort'].forEach(n=>{
+    const b=document.getElementById('niv-'+n);
+    if(b)b.classList.toggle('actif',n===niveauGhosty);
+  });
 }
 // ===== FIN LOGIQUE =====
 
@@ -399,6 +424,7 @@ function juiceVictoire(){
     c.animate([{transform:'translateY(0) rotate(0)'},{transform:'translateY('+window.innerHeight+'px) rotate(540deg)'}],{duration:1800+Math.random()*1200,easing:'ease-in'}).onfinish=()=>c.remove();
   }
 }
+majBoutonsNiveau();
 nouvellePartie();
 </script>
 </body>
