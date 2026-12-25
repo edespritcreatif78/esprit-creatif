@@ -30,6 +30,7 @@ button{background:#8B6F47;color:#fff;border:0;padding:10px 16px;border-radius:99
 <button onclick="tourner()">⟳ Tourner</button>
 <button onclick="retourner()">⇋ Retourner</button>
 <button onclick="indice()">💡 Indice</button>
+<button onclick="silhouetteSuivante()">Silhouette suivante</button>
 <button onclick="nouvelleSilhouette()">Recommencer</button>
 <button onclick="reglages()">⚙️ Relier à Ghosty</button>
 </div>
@@ -47,7 +48,10 @@ const FORMES=[
  [[2,4],[4,4],[3,3],[1,3]]       // parallélogramme
 ];
 const COULEURS=['#f5a623','#9fd8cb','#f8e71c','#38b6e3','#009444','#e63312','#005daa'];
-const ECH=11,OX=28,OY=6; // silhouette : carré OX..OX+44, OY..OY+44
+let ECH=11,OX=28,OY=6;
+// Silhouettes : carré + celles du PDF d'Edouardo (solutions en coordonnées tangram)
+const SILHOUETTES=[{"nom": "le carré", "pieces": [[[0, 0], [4, 0], [2, 2]], [[0, 0], [0, 4], [2, 2]], [[2, 4], [4, 4], [4, 2]], [[3, 1], [4, 0], [4, 2]], [[2, 2], [3, 3], [1, 3]], [[2, 2], [3, 1], [4, 2], [3, 3]], [[0, 4], [2, 4], [3, 3], [1, 3]]]}, {"nom": "le chat", "pieces": [[[2.035, 6.066], [2.035, 2.066], [4.035, 4.066]], [[1.215, 6.969], [4.043, 4.141], [4.043, 6.969]], [[1.989, 2.054], [0.575, 3.468], [1.989, 4.883]], [[1.0, 1.01], [0.0, 2.01], [0.0, 0.01]], [[0.99, 1.0], [1.99, 0.0], [1.99, 2.0]], [[1.013, 1.048], [2.013, 2.048], [1.013, 3.048], [0.013, 2.048]], [[5.118, 5.967], [7.118, 5.967], [6.118, 6.967], [4.118, 6.967]]]}, {"nom": "le poisson", "pieces": [[[2.895, 0.0], [5.723, 2.828], [2.895, 2.828]], [[5.732, 2.854], [2.903, 5.682], [2.903, 2.854]], [[0.029, 3.562], [1.443, 2.148], [0.029, 0.734]], [[2.882, 3.604], [2.882, 5.018], [1.468, 3.604]], [[2.89, 2.136], [1.476, 2.136], [2.89, 0.721]], [[1.464, 3.53], [1.464, 2.115], [2.878, 2.115], [2.878, 3.53]], [[0.0, 3.573], [1.414, 2.159], [1.414, 3.573], [0.0, 4.987]]]}, {"nom": "le papillon", "pieces": [[[2.828, 5.486], [0.0, 2.657], [2.828, 2.657]], [[6.323, 0.0], [6.323, 4.0], [4.323, 2.0]], [[2.962, 7.073], [4.377, 5.659], [2.962, 4.244]], [[5.363, 3.098], [4.363, 4.098], [4.363, 2.098]], [[6.426, 4.153], [7.426, 5.153], [5.426, 5.153]], [[4.345, 4.167], [5.345, 3.167], [6.345, 4.167], [5.345, 5.167]], [[2.887, 4.089], [4.301, 5.503], [4.301, 4.089], [2.887, 2.675]]]}, {"nom": "l'épée", "pieces": [[[1.58, 8.613], [1.58, 4.613], [3.58, 6.613]], [[3.496, 2.528], [3.496, 6.528], [1.496, 4.528]], [[3.51, 2.498], [1.51, 2.498], [1.51, 4.498]], [[1.0, 1.427], [2.0, 2.427], [0.0, 2.427]], [[4.075, 2.504], [3.075, 1.504], [5.075, 1.504]], [[3.382, 0.0], [3.382, 1.414], [1.967, 1.414], [1.967, 0.0]], [[2.061, 2.483], [4.061, 2.483], [3.061, 1.483], [1.061, 1.483]]]}, {"nom": "le cœur", "pieces": [[[4.058, 2.025], [0.058, 2.025], [2.058, 0.025]], [[2.044, 2.093], [6.044, 2.093], [4.044, 4.093]], [[2.0, 4.027], [2.0, 2.027], [0.0, 2.027]], [[3.063, 3.105], [2.063, 4.105], [2.063, 2.105]], [[4.126, 0.0], [5.126, 1.0], [3.126, 1.0]], [[2.059, 4.154], [3.059, 3.154], [4.059, 4.154], [3.059, 5.154]], [[4.067, 1.997], [6.067, 1.997], [5.067, 0.997], [3.067, 0.997]]]}, {"nom": "la maison", "pieces": [[[4.787, 4.932], [0.787, 4.932], [2.787, 2.932]], [[5.51, 2.868], [1.51, 2.868], [3.51, 0.868]], [[2.749, 2.921], [0.749, 2.921], [0.749, 4.921]], [[3.841, 3.991], [4.841, 2.991], [4.841, 4.991]], [[3.762, 3.95], [2.762, 2.95], [4.762, 2.95]], [[1.45, 1.414], [1.45, 0.0], [2.864, 0.0], [2.864, 1.414]], [[1.414, 1.445], [0.0, 2.859], [1.414, 2.859], [2.828, 1.445]]]}, {"nom": "le bonhomme", "pieces": [[[2.817, 2.116], [6.817, 2.116], [4.817, 4.116]], [[6.281, 5.593], [2.281, 5.593], [4.281, 3.593]], [[6.124, 7.657], [6.124, 5.657], [4.124, 5.657]], [[0.0, 6.703], [1.414, 6.703], [0.0, 8.117]], [[5.557, 8.554], [5.557, 7.14], [6.971, 8.554]], [[4.849, 0.0], [5.849, 1.0], [4.849, 2.0], [3.849, 1.0]], [[2.498, 5.727], [1.084, 7.142], [2.498, 7.142], [3.913, 5.727]]]}, {"nom": "la tortue", "pieces": [[[2.925, 1.958], [2.925, 5.958], [0.925, 3.958]], [[2.986, 5.95], [2.986, 1.95], [4.986, 3.95]], [[4.232, 7.624], [5.646, 6.209], [4.232, 4.795]], [[1.485, 1.925], [1.485, 3.339], [0.071, 1.925]], [[1.414, 5.939], [0.0, 5.939], [1.414, 4.525]], [[5.08, 3.976], [6.08, 2.976], [7.08, 3.976], [6.08, 4.976]], [[4.21, 1.0], [4.21, 3.0], [5.21, 2.0], [5.21, 0.0]]]}, {"nom": "le bateau", "pieces": [[[2.88, 4.0], [2.88, 0.0], [4.88, 2.0]], [[0.058, 4.041], [2.887, 1.213], [2.887, 4.041]], [[4.923, 3.992], [6.337, 2.578], [4.923, 1.164]], [[1.414, 3.994], [1.414, 5.409], [0.0, 3.994]], [[2.856, 4.035], [4.27, 4.035], [2.856, 5.449]], [[1.454, 5.439], [1.454, 4.025], [2.869, 4.025], [2.869, 5.439]], [[4.328, 4.056], [2.914, 5.47], [4.328, 5.47], [5.742, 4.056]]]}, {"nom": "le sapin", "pieces": [[[2.904, 1.491], [5.732, 4.32], [2.904, 4.32]], [[0.014, 4.328], [2.842, 1.5], [2.842, 4.328]], [[4.321, 1.414], [2.907, 0.0], [1.493, 1.414]], [[1.414, 2.909], [0.0, 2.909], [1.414, 1.495]], [[1.454, 1.462], [2.868, 1.462], [1.454, 2.876]], [[3.587, 5.767], [2.172, 5.767], [2.172, 4.352], [3.587, 4.352]], [[4.321, 2.884], [2.907, 1.47], [4.321, 1.47], [5.735, 2.884]]]}, {"nom": "le serpent", "pieces": [[[5.039, 2.028], [1.039, 2.028], [3.039, 0.028]], [[2.986, 2.013], [6.986, 2.013], [4.986, 4.013]], [[5.129, 2.028], [7.129, 2.028], [7.129, 0.028]], [[9.619, 1.0], [8.619, 0.0], [10.619, 0.0]], [[8.591, 1.446], [8.591, 0.032], [10.005, 1.446]], [[7.179, 0.013], [8.593, 0.013], [8.593, 1.427], [7.179, 1.427]], [[2.0, 3.035], [0.0, 3.035], [1.0, 2.035], [3.0, 2.035]]]}];
+let idxSil=0;
 let pieces=[],selection=null,gagne=false;
 function centre(pts){return [pts.reduce((s,q)=>s+q[0],0)/pts.length,pts.reduce((s,q)=>s+q[1],0)/pts.length];}
 const CENTRES=FORMES.map(centre);
@@ -58,21 +62,28 @@ function pointsEcran(p){
   const a=p.angle*Math.PI/180,cos=Math.cos(a),sin=Math.sin(a);
   return pts.map(q=>[p.x+(q[0]*cos-q[1]*sin)*ECH,p.y+(q[0]*sin+q[1]*cos)*ECH]);
 }
+function solutionEcran(){
+  return SILHOUETTES[idxSil].pieces.map(poly=>poly.map(q=>[OX+q[0]*ECH,OY+q[1]*ECH]));
+}
 function nouvelleSilhouette(){
   gagne=false;selection=null;
-  const departs=[[14,66],[38,66],[62,66],[86,66],[14,92],[38,92],[68,92]];
+  const sol=SILHOUETTES[idxSil].pieces;
+  const w=Math.max(...sol.flat().map(q=>q[0])),h=Math.max(...sol.flat().map(q=>q[1]));
+  ECH=Math.min(88/w,54/h);OX=(100-w*ECH)/2;OY=2+(54-h*ECH)/2;
+  const departs=[[14,72],[38,72],[62,72],[86,72],[14,98],[38,98],[68,98]];
   pieces=FORMES.map((s,i)=>({i:i,x:departs[i][0],y:departs[i][1],angle:[0,90,180,270,45,0,0][i],retourne:0}));
   document.getElementById('visage').textContent='👻';
-  dessiner("Remplis la silhouette : le carré.");
-  envoyerEvenement("Tangram ! Remplis la silhouette : le carre.","fier");
+  dessiner("Remplis la silhouette : "+SILHOUETTES[idxSil].nom+".");
+  envoyerEvenement("Tangram ! Remplis la silhouette : "+SILHOUETTES[idxSil].nom+".","fier");
 }
+function silhouetteSuivante(){idxSil=(idxSil+1)%SILHOUETTES.length;nouvelleSilhouette();}
 function tourner(){if(selection===null)return;const p=pieces[selection];p.angle=(p.angle+45)%360;aimanter(p);dessiner();verifier();}
 function retourner(){if(selection===null)return;const p=pieces[selection];p.retourne=p.retourne?0:1;aimanter(p);dessiner();verifier();}
 function indice(){
   const svg=document.getElementById('plateau');
-  FORMES.forEach((s,i)=>{
+  solutionEcran().forEach((s,i)=>{
     const poly=document.createElementNS('http://www.w3.org/2000/svg','polygon');
-    poly.setAttribute('points',s.map(q=>(OX+q[0]*ECH)+','+(OY+q[1]*ECH)).join(' '));
+    poly.setAttribute('points',s.map(q=>q.join(',')).join(' '));
     poly.setAttribute('fill',COULEURS[i]);poly.setAttribute('opacity','0.4');poly.setAttribute('pointer-events','none');
     svg.appendChild(poly);
   });
@@ -82,8 +93,8 @@ function indice(){
 function aimanter(p){
   const pts=pointsEcran(p);
   const cibles=[];
-  // coins et milieux de la silhouette
-  [[OX,OY],[OX+44,OY],[OX,OY+44],[OX+44,OY+44],[OX+22,OY],[OX,OY+22],[OX+44,OY+22],[OX+22,OY+44],[OX+22,OY+22]].forEach(q=>cibles.push(q));
+  // sommets de la silhouette
+  solutionEcran().forEach(poly=>poly.forEach(q=>cibles.push(q)));
   pieces.forEach(q=>{if(q!==p)pointsEcran(q).forEach(v=>cibles.push(v));});
   let meilleur=null;
   pts.forEach(v=>cibles.forEach(c=>{
@@ -102,25 +113,38 @@ function pointDansPolygone(x,y,poly){
   }
   return dedans;
 }
+function distanceSegment(x,y,a,b){
+  const dx=b[0]-a[0],dy=b[1]-a[1];
+  const t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy||1)));
+  return Math.hypot(x-(a[0]+t*dx),y-(a[1]+t*dy));
+}
 function verifier(){
   if(gagne)return;
   const polys=pieces.map(pointsEcran);
-  let total=0,couverts=0,dehors=0;
-  for(let x=OX+1;x<OX+44;x+=1.6)for(let y=OY+1;y<OY+44;y+=1.6){
+  const sol=solutionEcran();
+  const xs=sol.flat().map(q=>q[0]),ys=sol.flat().map(q=>q[1]);
+  const pas=Math.max(0.8,ECH/7);
+  let total=0,couverts=0;
+  for(let x=Math.min(...xs)+pas/2;x<Math.max(...xs);x+=pas)for(let y=Math.min(...ys)+pas/2;y<Math.max(...ys);y+=pas){
+    if(!sol.some(poly=>pointDansPolygone(x,y,poly)))continue;
     total++;
-    const n=polys.filter(poly=>pointDansPolygone(x,y,poly)).length;
-    if(n>=1)couverts++;
+    if(polys.some(poly=>pointDansPolygone(x,y,poly)))couverts++;
   }
-  // pièces qui dépassent de la silhouette
+  let dehors=0;
   polys.forEach(poly=>poly.forEach(v=>{
-    if(v[0]<OX-1.5||v[0]>OX+45.5||v[1]<OY-1.5||v[1]>OY+45.5)dehors++;
+    const dedans=sol.some(sp=>pointDansPolygone(v[0],v[1],sp));
+    if(!dedans){
+      let dmin=1e9;
+      sol.forEach(sp=>sp.forEach((a,i)=>{dmin=Math.min(dmin,distanceSegment(v[0],v[1],a,sp[(i+1)%sp.length]));}));
+      if(dmin>1.6)dehors++;
+    }
   }));
-  if(couverts/total>0.97&&dehors===0){
+  if(total&&couverts/total>0.97&&dehors===0){
     gagne=true;
     document.getElementById('visage').textContent='😵';
-    dessiner("Bravo ! Le carré est rempli.");
+    dessiner("Bravo ! Tu as rempli "+SILHOUETTES[idxSil].nom+".");
     confettis();
-    envoyerEvenement("Bravo, tu as rempli le carre du tangram !","sonne");
+    envoyerEvenement("Bravo, tu as rempli "+SILHOUETTES[idxSil].nom+" au tangram !","sonne");
   }
 }
 function confettis(){
@@ -135,7 +159,7 @@ function confettis(){
 function dessiner(msg){
   if(msg)document.getElementById('message').textContent=msg;
   const svg=document.getElementById('plateau');
-  let h='<rect x="'+OX+'" y="'+OY+'" width="44" height="44" fill="#4a3826" opacity="0.9"/>';
+  let h=solutionEcran().map(poly=>'<polygon points="'+poly.map(q=>q.join(',')).join(' ')+'" fill="#4a3826" opacity="0.9"/>').join('');
   pieces.forEach((p,i)=>{
     h+='<polygon class="piece'+(selection===i?' sel':'')+'" data-i="'+i+'" points="'+pointsEcran(p).map(q=>q.join(',')).join(' ')+'" fill="'+COULEURS[i]+'" opacity="0.95"/>';
   });
