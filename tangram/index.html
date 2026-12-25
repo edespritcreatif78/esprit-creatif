@@ -159,7 +159,7 @@ function confettis(){
 function dessiner(msg){
   if(msg)document.getElementById('message').textContent=msg;
   const svg=document.getElementById('plateau');
-  let h=solutionEcran().map(poly=>'<polygon points="'+poly.map(q=>q.join(',')).join(' ')+'" fill="#4a3826" opacity="0.9"/>').join('');
+  let h='<g fill="#4a3826" stroke="#4a3826" stroke-width="1.6" stroke-linejoin="round">'+solutionEcran().map(poly=>'<polygon points="'+poly.map(q=>q.join(',')).join(' ')+'"/>').join('')+'</g>';
   pieces.forEach((p,i)=>{
     h+='<polygon class="piece'+(selection===i?' sel':'')+'" data-i="'+i+'" points="'+pointsEcran(p).map(q=>q.join(',')).join(' ')+'" fill="'+COULEURS[i]+'" opacity="0.95"/>';
   });
