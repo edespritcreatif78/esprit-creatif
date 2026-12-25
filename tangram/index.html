@@ -30,51 +30,47 @@ button{background:#8B6F47;color:#fff;border:0;padding:10px 16px;border-radius:99
 <button onclick="tourner()">⟳ Tourner</button>
 <button onclick="retourner()">⇋ Retourner</button>
 <button onclick="indice()">💡 Indice</button>
-<button onclick="silhouetteSuivante()">Silhouette suivante</button>
+<button onclick="nouvelleSilhouette()">Recommencer</button>
 <button onclick="reglages()">⚙️ Relier à Ghosty</button>
 </div>
-<p style="font-size:13px;opacity:.8">Glisse les pièces au doigt, elles s'aimantent à leur place. Touche une pièce pour la choisir, puis ⟳ pour la tourner.</p>
+<p style="font-size:13px;opacity:.8">Glisse les pièces au doigt, elles s'aimantent aux bords de la silhouette et entre elles. Tu peux toujours les rebouger.</p>
 </div>
 <script>
-// Tangram classique, carré de côté 4. Pièces en coordonnées absolues de la solution "carré".
-const SOLUTION=[
- [[0,0],[4,0],[2,2]],
- [[0,0],[0,4],[2,2]],
- [[2,4],[4,4],[4,2]],
- [[3,1],[4,0],[4,2]],
- [[2,4],[3,3],[1,3]],
- [[2,2],[3,1],[4,2],[3,3]],
- [[2,4],[4,4],[3,3],[1,3]]
+// Tangram classique, carré de côté 4. Formes locales (centrées à l'affichage).
+const FORMES=[
+ [[0,0],[4,0],[2,2]],            // grand
+ [[0,0],[4,0],[2,2]],            // grand
+ [[2,4],[4,4],[4,2]],            // moyen
+ [[3,1],[4,0],[4,2]],            // petit
+ [[2,4],[3,3],[1,3]],            // petit
+ [[2,2],[3,1],[4,2],[3,3]],      // carré
+ [[2,4],[4,4],[3,3],[1,3]]       // parallélogramme
 ];
 const COULEURS=['#f5a623','#9fd8cb','#f8e71c','#38b6e3','#009444','#e63312','#005daa'];
-const NOMS=['grand triangle orange','grand triangle menthe','triangle moyen jaune','petit triangle bleu clair','petit triangle vert','carré rouge','parallélogramme bleu'];
-const SILHOUETTES=[{nom:'le carré'}];
-const ECH=11,OX=28,OY=6;
-let pieces=[],selection=null,idxSil=0,gagne=false;
+const ECH=11,OX=28,OY=6; // silhouette : carré OX..OX+44, OY..OY+44
+let pieces=[],selection=null,gagne=false;
 function centre(pts){return [pts.reduce((s,q)=>s+q[0],0)/pts.length,pts.reduce((s,q)=>s+q[1],0)/pts.length];}
-const CENTRES_SOL=SOLUTION.map(centre);
+const CENTRES=FORMES.map(centre);
 function pointsEcran(p){
-  const c=CENTRES_SOL[p.i];
-  let pts=SOLUTION[p.i].map(q=>[q[0]-c[0],q[1]-c[1]]);
+  const c=CENTRES[p.i];
+  let pts=FORMES[p.i].map(q=>[q[0]-c[0],q[1]-c[1]]);
   if(p.retourne)pts=pts.map(q=>[-q[0],q[1]]);
   const a=p.angle*Math.PI/180,cos=Math.cos(a),sin=Math.sin(a);
   return pts.map(q=>[p.x+(q[0]*cos-q[1]*sin)*ECH,p.y+(q[0]*sin+q[1]*cos)*ECH]);
 }
-function centreSolEcran(i){return [OX+CENTRES_SOL[i][0]*ECH,OY+CENTRES_SOL[i][1]*ECH];}
 function nouvelleSilhouette(){
   gagne=false;selection=null;
   const departs=[[14,66],[38,66],[62,66],[86,66],[14,92],[38,92],[68,92]];
-  pieces=SOLUTION.map((s,i)=>({i:i,x:departs[i][0],y:departs[i][1],angle:[0,90,180,270,45,0,0][i],retourne:0,placee:false}));
+  pieces=FORMES.map((s,i)=>({i:i,x:departs[i][0],y:departs[i][1],angle:[0,90,180,270,45,0,0][i],retourne:0}));
   document.getElementById('visage').textContent='👻';
   dessiner("Remplis la silhouette : le carré.");
   envoyerEvenement("Tangram ! Remplis la silhouette : le carre.","fier");
 }
-function silhouetteSuivante(){nouvelleSilhouette();}
-function tourner(){if(selection===null||pieces[selection].placee)return;const p=pieces[selection];p.angle=(p.angle+45)%360;aimanter(p);dessiner();verifier();}
-function retourner(){if(selection===null||pieces[selection].placee)return;const p=pieces[selection];p.retourne=p.retourne?0:1;aimanter(p);dessiner();verifier();}
+function tourner(){if(selection===null)return;const p=pieces[selection];p.angle=(p.angle+45)%360;aimanter(p);dessiner();verifier();}
+function retourner(){if(selection===null)return;const p=pieces[selection];p.retourne=p.retourne?0:1;aimanter(p);dessiner();verifier();}
 function indice(){
   const svg=document.getElementById('plateau');
-  SOLUTION.forEach((s,i)=>{
+  FORMES.forEach((s,i)=>{
     const poly=document.createElementNS('http://www.w3.org/2000/svg','polygon');
     poly.setAttribute('points',s.map(q=>(OX+q[0]*ECH)+','+(OY+q[1]*ECH)).join(' '));
     poly.setAttribute('fill',COULEURS[i]);poly.setAttribute('opacity','0.4');poly.setAttribute('pointer-events','none');
@@ -82,37 +78,44 @@ function indice(){
   });
   setTimeout(()=>dessiner(),1600);
 }
-function angleOk(p){
-  // L'angle doit redonner la forme solution (symétries selon pièce)
-  const a=((p.angle%360)+360)%360;
-  if(p.i===5)return a%90===0;               // carré : 4 symétries
-  if(p.i===6)return p.retourne===0&&(a===0||a===180);
-  return a===0;
-}
-const GROUPES=[[0,1],[2],[3,4],[5],[6]];
+// Aimantation aux bords de la silhouette et aux sommets des autres pièces
 function aimanter(p){
-  const groupe=GROUPES.find(g=>g.includes(p.i));
-  for(const cible of groupe){
-    if(pieces.some(q=>q!==p&&q.placee&&q.cible===cible))continue;
-    const c=centreSolEcran(cible);
-    if(Math.hypot(p.x-c[0],p.y-c[1])<9&&angleOkPour(p,cible)){
-      p.x=c[0];p.y=c[1];p.cible=cible;
-      if(cible!==p.i){const tmp=p.i;p.i=cible;}
-      p.placee=true;
-      return true;
-    }
-  }
+  const pts=pointsEcran(p);
+  const cibles=[];
+  // coins et milieux de la silhouette
+  [[OX,OY],[OX+44,OY],[OX,OY+44],[OX+44,OY+44],[OX+22,OY],[OX,OY+22],[OX+44,OY+22],[OX+22,OY+44],[OX+22,OY+22]].forEach(q=>cibles.push(q));
+  pieces.forEach(q=>{if(q!==p)pointsEcran(q).forEach(v=>cibles.push(v));});
+  let meilleur=null;
+  pts.forEach(v=>cibles.forEach(c=>{
+    const d=Math.hypot(v[0]-c[0],v[1]-c[1]);
+    if(d<5&&(!meilleur||d<meilleur.d))meilleur={d:d,dx:c[0]-v[0],dy:c[1]-v[1]};
+  }));
+  if(meilleur){p.x+=meilleur.dx;p.y+=meilleur.dy;return true;}
   return false;
 }
-function angleOkPour(p,cible){
-  const a=((p.angle%360)+360)%360;
-  if(cible===5)return a%90===0;
-  if(cible===6)return p.retourne===0&&(a===0||a===180);
-  return a===0;
+// Validation par couverture : échantillonnage de la silhouette
+function pointDansPolygone(x,y,poly){
+  let dedans=false;
+  for(let i=0,j=poly.length-1;i<poly.length;j=i++){
+    const xi=poly[i][0],yi=poly[i][1],xj=poly[j][0],yj=poly[j][1];
+    if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))dedans=!dedans;
+  }
+  return dedans;
 }
 function verifier(){
   if(gagne)return;
-  if(pieces.every(p=>p.placee)){
+  const polys=pieces.map(pointsEcran);
+  let total=0,couverts=0,dehors=0;
+  for(let x=OX+1;x<OX+44;x+=1.6)for(let y=OY+1;y<OY+44;y+=1.6){
+    total++;
+    const n=polys.filter(poly=>pointDansPolygone(x,y,poly)).length;
+    if(n>=1)couverts++;
+  }
+  // pièces qui dépassent de la silhouette
+  polys.forEach(poly=>poly.forEach(v=>{
+    if(v[0]<OX-1.5||v[0]>OX+45.5||v[1]<OY-1.5||v[1]>OY+45.5)dehors++;
+  }));
+  if(couverts/total>0.97&&dehors===0){
     gagne=true;
     document.getElementById('visage').textContent='😵';
     dessiner("Bravo ! Le carré est rempli.");
@@ -132,9 +135,9 @@ function confettis(){
 function dessiner(msg){
   if(msg)document.getElementById('message').textContent=msg;
   const svg=document.getElementById('plateau');
-  let h='<rect x="'+OX+'" y="'+OY+'" width="'+(4*ECH)+'" height="'+(4*ECH)+'" fill="#4a3826" opacity="0.9"/>';
+  let h='<rect x="'+OX+'" y="'+OY+'" width="44" height="44" fill="#4a3826" opacity="0.9"/>';
   pieces.forEach((p,i)=>{
-    h+='<polygon class="piece'+(selection===i?' sel':'')+'" data-i="'+i+'" points="'+pointsEcran(p).map(q=>q.join(',')).join(' ')+'" fill="'+COULEURS[i]+'" opacity="0.95"><title>'+NOMS[i]+'</title></polygon>';
+    h+='<polygon class="piece'+(selection===i?' sel':'')+'" data-i="'+i+'" points="'+pointsEcran(p).map(q=>q.join(',')).join(' ')+'" fill="'+COULEURS[i]+'" opacity="0.95"/>';
   });
   svg.innerHTML=h;
   svg.querySelectorAll('.piece').forEach(el=>el.addEventListener('pointerdown',debutGlisser));
@@ -142,8 +145,7 @@ function dessiner(msg){
 let glisser=null;
 function debutGlisser(e){
   const i=Number(e.target.dataset.i);
-  if(pieces[i].placee)return;
-  selection=i;
+  selection=i;gagne=false;
   const svg=document.getElementById('plateau'),r=svg.getBoundingClientRect();
   glisser={i:i,dx:pieces[i].x-(e.clientX-r.left)/r.width*100,dy:pieces[i].y-(e.clientY-r.top)/r.height*112};
   dessiner();e.preventDefault();
@@ -158,9 +160,7 @@ document.getElementById('plateau').addEventListener('pointermove',e=>{
 document.getElementById('plateau').addEventListener('pointerup',()=>{
   if(!glisser)return;
   const p=pieces[glisser.i];glisser=null;
-  if(aimanter(p))dessiner("Bien, "+NOMS[p.i]+" en place !");
-  else dessiner();
-  verifier();
+  aimanter(p);dessiner();verifier();
 });
 function reglages(){
   const url=prompt("Adresse du backend Apps Script (URL /exec, la même que Ghosty) :",localStorage.getItem('moulinBackend')||'');
