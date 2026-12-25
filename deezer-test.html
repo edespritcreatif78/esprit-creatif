@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test Deezer — Ghosty</title>
+<style>
+body{font-family:sans-serif;background:#8B6F47;color:#4a3826;text-align:center;padding:20px}
+.carte{background:#fff8ec;border-radius:24px;padding:20px;max-width:520px;margin:auto}
+input{font-size:18px;padding:10px;width:70%;border-radius:999px;border:1px solid #a0826d}
+button{background:#8B6F47;color:#fff;border:0;padding:11px 20px;border-radius:999px;font-size:16px;cursor:pointer;margin:6px}
+img{width:220px;height:220px;border-radius:16px;margin:12px}
+#titre{font-size:19px;font-weight:bold}
+</style>
+</head>
+<body>
+<div class="carte">
+<div style="font-size:44px">👻</div>
+<h1>Test Deezer</h1>
+<p>Cherche un titre : Ghosty joue l'extrait de 30 secondes, sans l'appli Deezer.</p>
+<input id="q" value="Daft Punk Get Lucky">
+<button onclick="chercher()">Chercher et jouer</button>
+<div id="resultat"></div>
+<audio id="lecteur" controls style="width:100%;margin-top:12px"></audio>
+</div>
+<script>
+function chercher(){
+  var q=document.getElementById('q').value;
+  document.getElementById('resultat').innerHTML='<p>Recherche…</p>';
+  var s=document.createElement('script');
+  s.src='https://api.deezer.com/search?q='+encodeURIComponent(q)+'&limit=1&output=jsonp&callback=afficher';
+  document.body.appendChild(s);
+}
+function afficher(data){
+  if(!data||!data.data||!data.data.length){
+    document.getElementById('resultat').innerHTML='<p>Rien trouvé, ou Deezer ne répond pas sur cette tablette.</p>';
+    return;
+  }
+  var t=data.data[0];
+  document.getElementById('resultat').innerHTML=
+    '<img src="'+t.album.cover_big+'"><div id="titre">'+t.title+'</div><p>'+t.artist.name+' — '+t.album.title+'</p>';
+  var lecteur=document.getElementById('lecteur');
+  lecteur.src=t.preview;
+  lecteur.play();
+}
+</script>
+</body>
+</html>
