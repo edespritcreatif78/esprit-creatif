@@ -108,6 +108,16 @@
   .stage.humeur-sonne .face .eye { animation:none; transform: scaleY(.12); }
   .stage.humeur-sonne .mouth { transform: scale(1,-.65); }
   @keyframes sonne { 0%,100%{transform:rotate(0)} 25%{transform:rotate(-4deg)} 75%{transform:rotate(4deg)} }
+  .stage.humeur-surpris .brow { opacity:1; }
+  .stage.humeur-surpris .face { animation: surpris .5s ease-in-out 3; }
+  .stage.humeur-surpris .face .eye { animation:none; transform: scale(1.35); }
+  .stage.humeur-surpris .mouth { opacity:0; }
+  .stage.humeur-surpris .yawn { opacity:1; transform: scale(.7); }
+  @keyframes surpris { 0%,100%{transform:translateY(0)} 40%{transform:translateY(-12px)} }
+  .stage.humeur-reflechit .face { animation: reflechit 1.2s ease-in-out 3; }
+  .stage.humeur-reflechit .face .eye { animation:none; transform: translateX(4px) scaleY(.75); }
+  .stage.humeur-reflechit .mouth { transform: scale(.55); }
+  @keyframes reflechit { 0%,100%{transform:rotate(0)} 50%{transform:rotate(4deg)} }
 
   .status { margin-top: 14px; color: #fff; font-weight: 700; font-size: 1.05rem; min-height: 1.4em; text-align: center; }
   .heard  { color: #fff; opacity: .85; font-size: .92rem; min-height: 1.3em; text-align: center; font-style: italic; margin-top: 2px; }
@@ -1113,7 +1123,7 @@ async function commenterJeu(ev){
   if(commentaireJeuEnCours)return;
   commentaireJeuEnCours=true;
   try{
-    const humeur=["panique","fier","sonne"].includes(ev.humeur)?ev.humeur:null;
+    const humeur=["panique","fier","sonne","surpris","reflechit"].includes(ev.humeur)?ev.humeur:null;
     const dit=speak(ev.texte);
     // speak() pose l'état "speaking" tout de suite : on ajoute
     // l'expression après, sinon setState l'effacerait.
