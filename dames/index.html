@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les Dames — Ghosty</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Tahoma,sans-serif;background:linear-gradient(135deg,#8B6F47,#A0826D);color:#4a3826;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:18px 12px}
+header{text-align:center;color:#fff8ec}
+header .ghost{font-size:44px}
+h1{font-size:26px}
+.carte{background:#fff8ec;border-radius:24px;box-shadow:0 14px 34px rgba(60,45,25,.35);padding:18px;margin-top:14px;width:min(560px,96vw);text-align:center}
+#message{font-size:17px;min-height:24px;margin-bottom:8px}
+#score{font-size:14px;opacity:.85;margin-bottom:8px}
+svg{width:100%;height:auto;touch-action:manipulation;border-radius:12px}
+.case-claire{fill:#f3e2c7}
+.case-sombre{fill:#a0826d}
+.pion-joueur{fill:#e8c39a;stroke:#6b4f2a;stroke-width:.55;cursor:pointer}
+.pion-ghosty{fill:#4a3826;stroke:#2e2118;stroke-width:.55}
+.dame{stroke:#d4a017!important;stroke-width:.9}
+.sel{stroke:#dc0a2d!important;stroke-width:1.1}
+.destination{fill:#dc0a2d;opacity:.75;cursor:pointer}
+button{background:#8B6F47;color:#fff;border:0;padding:10px 18px;border-radius:999px;font-size:15px;cursor:pointer;margin:6px}
+.back{position:fixed;top:10px;left:10px;background:#fff8ec;color:#4a3826;padding:8px 14px;border-radius:999px;text-decoration:none;font-size:14px;box-shadow:0 2px 8px #0003}
+@keyframes juiceShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@keyframes juiceGhost{0%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-46px) scale(1.5)}}
+.juice-shake{animation:juiceShake .4s ease}
+.fantome-volant{position:fixed;font-size:36px;pointer-events:none;animation:juiceGhost 1.1s ease forwards;z-index:99}
+.confetti{position:fixed;width:9px;height:9px;border-radius:2px;pointer-events:none;z-index:99}
+</style>
+</head>
+<body>
+<a class="back" href="../">← Retour à l'accueil</a>
+<header><div class="ghost" id="visage">👻</div><h1>Les Dames</h1><p>Toi contre Ghosty — dames internationales, damier 10×10</p></header>
+<div class="carte">
+<div id="message"></div><div id="score"></div>
+<svg id="plateau" viewBox="0 0 100 100"></svg>
+<button onclick="nouvellePartie()">Nouvelle partie</button>
+<button onclick="reglages()">⚙️ Relier à Ghosty</button>
+<button onclick="document.getElementById('regles').style.display=document.getElementById('regles').style.display==='block'?'none':'block'">📖 Règles du jeu</button>
+<div id="regles" style="display:none;text-align:left;line-height:1.55;margin-top:10px">
+<p><b>But du jeu :</b> prendre tous les pions de Ghosty, ou le bloquer pour qu'il ne puisse plus bouger. Tu as les pions clairs, en bas, et tu commences.</p>
+<p><b>Déplacement :</b> un pion avance d'une case en diagonale, vers l'avant seulement.</p>
+<p><b>Prise obligatoire :</b> si tu peux prendre un pion de Ghosty en sautant par-dessus vers une case libre, tu dois le faire — même en arrière. Et si plusieurs prises sont possibles, tu dois choisir celle qui prend le plus de pions : c'est la règle de la prise majoritaire.</p>
+<p><b>Rafle :</b> après une prise, si le même pion peut encore prendre, il continue dans le même tour. Un pion déjà pris ne peut pas être repris.</p>
+<p><b>Dame :</b> un pion qui termine son tour sur la dernière rangée devient dame. La dame « vole » : elle se déplace et prend sur de longues diagonales, et choisit sa case d'atterrissage derrière le pion pris. Attention, traverser la dernière rangée pendant une rafle ne suffit pas : il faut y terminer son tour.</p>
+<p><b>Fin :</b> celui qui n'a plus de pions ou plus aucun coup possible a perdu.</p>
+</div>
+</div>
+<script>
+// ===== LOGIQUE (pure, testable) =====
+// Damier 10x10, tableau de 100 cases, indice = ligne*10+colonne.
+// Ligne 0 en haut (camp Ghosty), ligne 9 en bas (camp Edouardo).
+// Valeurs : 0 vide, 1 pion Edouardo, 2 pion Ghosty, 3 dame Edouardo, 4 dame Ghosty.
+const JOUEUR=1, GHOSTY=2;
+const DIRS=[[-1,-1],[-1,1],[1,-1],[1,1]];
+function proprietaire(v){return v>2?v-2:v;}
+function estDame(v){return v>2;}
+function dans(r,c){return r>=0&&r<10&&c>=0&&c<10;}
+function plateauInitial(){
+  const p=Array(100).fill(0);
+  for(let r=0;r<10;r++)for(let c=0;c<10;c++){
+    if((r+c)%2!==1)continue;
+    if(r<4)p[r*10+c]=2;
+    if(r>5)p[r*10+c]=1;
+  }
+  return p;
+}
+// Toutes les rafles complètes depuis une pièce. Les pièces prises
+// restent sur le damier pendant la rafle (elles bloquent et ne
+// peuvent pas être reprises) : `prises` les marque.
+function raflesDepuis(p,depart){
+  const piece=p[depart],camp=proprietaire(piece);
+  const resultats=[];
+  function explorer(plateau,pos,chemin,prises,prisesSet){
+    let prolonge=false;
+    const r=Math.floor(pos/10),c=pos%10;
+    if(!estDame(piece)){
+      for(const [dr,dc] of DIRS){
+        const r1=r+dr,c1=c+dc,r2=r+2*dr,c2=c+2*dc;
+        if(!dans(r2,c2))continue;
+        const milieu=r1*10+c1,atterrissage=r2*10+c2;
+        const v=plateau[milieu];
+        if(v&&proprietaire(v)!==camp&&!prisesSet.has(milieu)&&!plateau[atterrissage]){
+          prolonge=true;
+          const q=plateau.slice();q[pos]=0;q[atterrissage]=piece;
+          prisesSet.add(milieu);
+          explorer(q,atterrissage,chemin.concat(atterrissage),prises.concat(milieu),prisesSet);
+          prisesSet.delete(milieu);
+        }
+      }
+    }else{
+      for(const [dr,dc] of DIRS){
+        let r1=r+dr,c1=c+dc;
+        // Avance sur les cases libres jusqu'à la première pièce.
+        while(dans(r1,c1)&&!plateau[r1*10+c1]){r1+=dr;c1+=dc;}
+        if(!dans(r1,c1))continue;
+        const cible=r1*10+c1,v=plateau[cible];
+        if(proprietaire(v)===camp||prisesSet.has(cible))continue;
+        // Atterrissages possibles derrière la pièce prise.
+        let r2=r1+dr,c2=c1+dc;
+        while(dans(r2,c2)&&!plateau[r2*10+c2]){
+          prolonge=true;
+          const atterrissage=r2*10+c2;
+          const q=plateau.slice();q[pos]=0;q[atterrissage]=piece;
+          prisesSet.add(cible);
+          explorer(q,atterrissage,chemin.concat(atterrissage),prises.concat(cible),prisesSet);
+          prisesSet.delete(cible);
+          r2+=dr;c2+=dc;
+        }
+      }
+    }
+    if(!prolonge&&prises.length)resultats.push({chemin:chemin,prises:prises});
+  }
+  explorer(p,depart,[depart],[],new Set());
+  return resultats;
+}
+function coupsCalmes(p,camp){
+  const coups=[],avant=camp===JOUEUR?-1:1;
+  for(let i=0;i<100;i++){
+    const v=p[i];if(!v||proprietaire(v)!==camp)continue;
+    const r=Math.floor(i/10),c=i%10;
+    if(!estDame(v)){
+      for(const dc of [-1,1]){
+        const r2=r+avant,c2=c+dc;
+        if(dans(r2,c2)&&!p[r2*10+c2])coups.push({chemin:[i,r2*10+c2],prises:[]});
+      }
+    }else{
+      for(const [dr,dc] of DIRS){
+        let r2=r+dr,c2=c+dc;
+        while(dans(r2,c2)&&!p[r2*10+c2]){
+          coups.push({chemin:[i,r2*10+c2],prises:[]});
+          r2+=dr;c2+=dc;
+        }
+      }
+    }
+  }
+  return coups;
+}
+// Coups légaux : prise obligatoire et majoritaire.
+function coupsLegaux(p,camp){
+  let rafles=[];
+  for(let i=0;i<100;i++){
+    const v=p[i];
+    if(v&&proprietaire(v)===camp)rafles=rafles.concat(raflesDepuis(p,i));
+  }
+  if(rafles.length){
+    const max=Math.max.apply(null,rafles.map(x=>x.prises.length));
+    return rafles.filter(x=>x.prises.length===max);
+  }
+  return coupsCalmes(p,camp);
+}
+function appliquerCoup(p,coup){
+  const q=p.slice();
+  const depart=coup.chemin[0],arrivee=coup.chemin[coup.chemin.length-1];
+  let piece=q[depart];q[depart]=0;
+  coup.prises.forEach(i=>{q[i]=0;});
+  // Promotion seulement si le tour se termine sur la dernière rangée.
+  const r=Math.floor(arrivee/10);
+  if(piece===JOUEUR&&r===0)piece=3;
+  if(piece===GHOSTY&&r===9)piece=4;
+  q[arrivee]=piece;
+  return q;
+}
+function evaluer(p){
+  // Score du point de vue de Ghosty.
+  let score=0;
+  for(let i=0;i<100;i++){
+    const v=p[i];if(!v)continue;
+    const r=Math.floor(i/10),c=i%10;
+    const centre=(c>=3&&c<=6&&r>=3&&r<=6)?6:0;
+    let val;
+    if(estDame(v))val=300+centre;
+    else if(proprietaire(v)===GHOSTY)val=100+r*4+centre;
+    else val=100+(9-r)*4+centre;
+    score+=proprietaire(v)===GHOSTY?val:-val;
+  }
+  return score;
+}
+function minimax(p,camp,profondeur,alpha,beta){
+  const coups=coupsLegaux(p,camp);
+  if(!coups.length)return camp===GHOSTY?-100000-profondeur:100000+profondeur;
+  if(profondeur===0)return evaluer(p);
+  const autre=camp===GHOSTY?JOUEUR:GHOSTY;
+  if(camp===GHOSTY){
+    let meilleur=-Infinity;
+    for(const coup of coups){
+      meilleur=Math.max(meilleur,minimax(appliquerCoup(p,coup),autre,profondeur-1,alpha,beta));
+      alpha=Math.max(alpha,meilleur);
+      if(beta<=alpha)break;
+    }
+    return meilleur;
+  }
+  let meilleur=Infinity;
+  for(const coup of coups){
+    meilleur=Math.min(meilleur,minimax(appliquerCoup(p,coup),autre,profondeur-1,alpha,beta));
+    beta=Math.min(beta,meilleur);
+    if(beta<=alpha)break;
+  }
+  return meilleur;
+}
+function choisirCoupGhosty(p){
+  const coups=coupsLegaux(p,GHOSTY);
+  if(!coups.length)return null;
+  const prise=coups[0].prises.length>0;
+  const profondeur=prise?6:5;
+  const notes=coups.map(coup=>({coup:coup,
+    note:minimax(appliquerCoup(p,coup),JOUEUR,profondeur-1,-Infinity,Infinity)}));
+  const max=Math.max.apply(null,notes.map(x=>x.note));
+  // Petite part d'aléatoire parmi les coups proches du meilleur :
+  // Ghosty reste battable et pas prévisible.
+  const candidats=notes.filter(x=>x.note>=max-12);
+  return candidats[Math.floor(Math.random()*candidats.length)].coup;
+}
+// ===== FIN LOGIQUE =====
+
+// ===== INTERFACE =====
+let plateau,selection,coupsJoueur,cheminFait,termine;
+let tourGhostyEnCours=false,numeroPartie=0;
+let dernierCommentairePrise=0,alternancePrise=false;
+function nouvellePartie(){
+  numeroPartie++;tourGhostyEnCours=false;
+  plateau=plateauInitial();selection=null;cheminFait=null;termine=false;
+  coupsJoueur=coupsLegaux(plateau,JOUEUR);
+  dessiner("À toi de jouer, tu as les pions clairs.");
+  envoyerEvenement("On joue aux dames ! Tu as les pions clairs, à toi de commencer. Que le meilleur fantôme gagne !","fier");
+}
+function compte(camp){return plateau.filter(v=>v&&proprietaire(v)===camp).length;}
+function destinations(){
+  if(selection===null)return[];
+  const prefixe=cheminFait||[selection];
+  const dests=new Set();
+  coupsJoueur.forEach(coup=>{
+    if(prefixe.every((x,i)=>coup.chemin[i]===x)&&coup.chemin.length>prefixe.length)
+      dests.add(coup.chemin[prefixe.length]);
+  });
+  return Array.from(dests);
+}
+function clic(i){
+  if(termine||tourGhostyEnCours)return;
+  const dests=destinations();
+  if(selection!==null&&dests.includes(i)){jouerPasJoueur(i);return;}
+  if(cheminFait)return; // rafle en cours : le pion reste sélectionné
+  if(plateau[i]&&proprietaire(plateau[i])===JOUEUR&&coupsJoueur.some(x=>x.chemin[0]===i)){
+    selection=i;
+    dessiner(coupsJoueur[0].prises.length?"Prise obligatoire ! Touche la case d'arrivée.":"Pion choisi, touche sa destination.");
+  }
+}
+function jouerPasJoueur(dest){
+  const prefixe=(cheminFait||[selection]).concat(dest);
+  const compatibles=coupsJoueur.filter(coup=>prefixe.every((x,i)=>coup.chemin[i]===x));
+  const coup=compatibles[0];
+  const pas=prefixe.length-2; // indice du pas joué dans coup.prises
+  const prise=coup.prises.length?coup.prises[pas]:null;
+  const depart=prefixe[prefixe.length-2];
+  plateau[dest]=plateau[depart];plateau[depart]=0;
+  if(prise!==null&&prise!==undefined){plateau[prise]=0;juicePrise(prise);}
+  if(coup.chemin.length===prefixe.length){
+    // Tour terminé.
+    const promotion=plateau[dest]===JOUEUR&&Math.floor(dest/10)===0;
+    if(promotion)plateau[dest]=3;
+    selection=null;cheminFait=null;
+    finTourJoueur(coup,promotion);
+  }else{
+    cheminFait=prefixe;selection=dest;
+    dessiner("Continue la rafle !");
+  }
+}
+function finTourJoueur(coup,promotion){
+  const nbPrises=coup.prises.length;
+  const coupsGhosty=coupsLegaux(plateau,GHOSTY);
+  if(!coupsGhosty.length){
+    termine=true;juiceVictoire();
+    dessiner("Tu gagnes ! Ghosty n'a plus aucun coup possible. Bravo !");
+    envoyerEvenement("Tu gagnes aux dames ! Je n'ai plus aucun coup possible. Bien joué, Edouardo.","sonne");
+    return;
+  }
+  if(promotion)envoyerEvenement("Oh ! Tu as une dame. Ça va se compliquer pour moi…","surpris");
+  else if(nbPrises>=3)envoyerEvenement("Une rafle de "+nbPrises+" pions ! Aïe, ça fait mal.","panique");
+  else if(nbPrises>0&&Date.now()-dernierCommentairePrise>25000){
+    dernierCommentairePrise=Date.now();alternancePrise=!alternancePrise;
+    envoyerEvenement(alternancePrise?"Aïe, tu me prends un pion !":"Oh, bien vu, je ne l'avais pas vu venir.",
+      alternancePrise?"panique":"surpris");
+  }
+  dessiner("Ghosty réfléchit…");
+  planifierTourGhosty();
+}
+function planifierTourGhosty(){
+  tourGhostyEnCours=true;
+  const partie=numeroPartie;
+  setTimeout(()=>{if(partie!==numeroPartie)return;tourGhosty();},650);
+}
+function tourGhosty(){
+  if(termine){tourGhostyEnCours=false;return;}
+  const coup=choisirCoupGhosty(plateau);
+  if(!coup){tourGhostyEnCours=false;termine=true;juiceVictoire();dessiner("Tu gagnes ! Ghosty est bloqué.");return;}
+  const partie=numeroPartie;
+  let pas=0;
+  function etape(){
+    if(partie!==numeroPartie)return;
+    if(pas<coup.chemin.length-1){
+      const depart=coup.chemin[pas],dest=coup.chemin[pas+1];
+      plateau[dest]=plateau[depart];plateau[depart]=0;
+      if(coup.prises.length){plateau[coup.prises[pas]]=0;juicePrise(coup.prises[pas]);}
+      pas++;dessiner("Ghosty joue…");
+      setTimeout(etape,coup.prises.length?520:300);
+    }else{
+      const arrivee=coup.chemin[coup.chemin.length-1];
+      const promotion=plateau[arrivee]===GHOSTY&&Math.floor(arrivee/10)===9;
+      if(promotion)plateau[arrivee]=4;
+      tourGhostyEnCours=false;
+      finTourGhosty(coup,promotion);
+    }
+  }
+  etape();
+}
+function finTourGhosty(coup,promotion){
+  coupsJoueur=coupsLegaux(plateau,JOUEUR);
+  if(!coupsJoueur.length){
+    termine=true;
+    dessiner("Ghosty gagne cette fois, tu n'as plus aucun coup possible. Belle partie !");
+    envoyerEvenement("Je gagne aux dames ! Tu n'as plus aucun coup possible. Belle partie, on remet ça quand tu veux.","fier");
+    return;
+  }
+  const nbPrises=coup.prises.length;
+  if(promotion)envoyerEvenement("Et voilà, j'ai une dame ! Attention, elle vole partout.","fier");
+  else if(nbPrises>=3)envoyerEvenement("Rafle de "+nbPrises+" pions pour moi ! Je suis en forme aujourd'hui.","fier");
+  else if(nbPrises>0&&Date.now()-dernierCommentairePrise>25000){
+    dernierCommentairePrise=Date.now();
+    envoyerEvenement("Je te prends un pion, merci !","fier");
+  }
+  dessiner(coupsJoueur[0].prises.length?"À toi, et la prise est obligatoire !":"À toi de jouer.");
+}
+function visage(msg){
+  const v=document.getElementById('visage');
+  if(/Tu gagnes/.test(msg))v.textContent='😵';
+  else if(/Ghosty gagne/.test(msg))v.textContent='😏';
+  else if(/Continue la rafle|Prise obligatoire/.test(msg))v.textContent='😱';
+  else if(/réfléchit|Ghosty joue/.test(msg))v.textContent='🤔';
+  else v.textContent='👻';
+}
+function dessiner(msg){
+  visage(msg);
+  document.getElementById('message').textContent=msg;
+  document.getElementById('score').textContent="Tes pions : "+compte(JOUEUR)+" · Ghosty : "+compte(GHOSTY);
+  const dests=destinations();
+  let h='';
+  for(let r=0;r<10;r++)for(let c=0;c<10;c++){
+    h+=`<rect class="${(r+c)%2===1?'case-sombre':'case-claire'}" x="${c*10}" y="${r*10}" width="10" height="10"/>`;
+  }
+  for(let i=0;i<100;i++){
+    const v=plateau[i];if(!v)continue;
+    const r=Math.floor(i/10),c=i%10;
+    const cls=(proprietaire(v)===JOUEUR?'pion-joueur':'pion-ghosty')+(estDame(v)?' dame':'')+(selection===i?' sel':'');
+    h+=`<circle class="${cls}" cx="${c*10+5}" cy="${r*10+5}" r="4.1"/>`;
+    if(proprietaire(v)===GHOSTY)h+=`<text x="${c*10+5}" y="${r*10+6.7}" text-anchor="middle" font-size="4.6" pointer-events="none">👻</text>`;
+    if(estDame(v))h+=`<text x="${c*10+5}" y="${r*10+3.4}" text-anchor="middle" font-size="3.4" fill="#d4a017" pointer-events="none">♛</text>`;
+  }
+  dests.forEach(i=>{
+    const r=Math.floor(i/10),c=i%10;
+    h+=`<circle class="destination" cx="${c*10+5}" cy="${r*10+5}" r="1.7"/>`;
+  });
+  // Zones tactiles par-dessus tout.
+  for(let i=0;i<100;i++){
+    const r=Math.floor(i/10),c=i%10;
+    h+=`<rect x="${c*10}" y="${r*10}" width="10" height="10" fill="transparent" style="cursor:pointer" onclick="clic(${i})"/>`;
+  }
+  document.getElementById('plateau').innerHTML=h;
+}
+function reglages(){
+  const url=prompt("Adresse du backend Apps Script (URL /exec, la même que Ghosty) :",localStorage.getItem('moulinBackend')||'');
+  if(url===null)return; localStorage.setItem('moulinBackend',url.trim());
+  const tok=prompt("Jeton de l'appareil (le même que Ghosty) :",localStorage.getItem('moulinToken')||'');
+  if(tok!==null)localStorage.setItem('moulinToken',tok.trim());
+  alert("Relié à Ghosty. Ouvre sa page à côté, il commentera la partie.");
+}
+function envoyerEvenement(texte,humeur){
+  const url=localStorage.getItem('moulinBackend'),tok=localStorage.getItem('moulinToken');
+  if(!url||!tok)return;
+  fetch(url,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({type:'jeu_evenement',token:tok,texte:texte,humeur:humeur})}).catch(()=>{});
+}
+function juicePrise(i){
+  const carte=document.querySelector('.carte');
+  carte.classList.remove('juice-shake');void carte.offsetWidth;carte.classList.add('juice-shake');
+  const svg=document.getElementById('plateau'),rect=svg.getBoundingClientRect();
+  const r=Math.floor(i/10),c=i%10;
+  const f=document.createElement('div');f.className='fantome-volant';f.textContent='👻';
+  f.style.left=(rect.left+(c*10+5)/100*rect.width-18)+'px';
+  f.style.top=(rect.top+(r*10+5)/100*rect.height-18)+'px';
+  document.body.appendChild(f);setTimeout(()=>f.remove(),1200);
+}
+function juiceVictoire(){
+  for(let k=0;k<40;k++){
+    const c=document.createElement('div');c.className='confetti';
+    c.style.background=['#e8c39a','#fff','#dc0a2d','#8B6F47','#ffd700'][k%5];
+    c.style.left=(Math.random()*window.innerWidth)+'px';c.style.top='-12px';
+    document.body.appendChild(c);
+    c.animate([{transform:'translateY(0) rotate(0)'},{transform:'translateY('+window.innerHeight+'px) rotate(540deg)'}],{duration:1800+Math.random()*1200,easing:'ease-in'}).onfinish=()=>c.remove();
+  }
+}
+nouvellePartie();
+</script>
+</body>
+</html>

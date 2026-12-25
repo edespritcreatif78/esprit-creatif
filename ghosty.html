@@ -637,6 +637,13 @@ async function gererCommandeTemps(question) {
     window.open("https://edespritcreatif78.github.io/esprit-creatif/tangram/", "_blank");
     return "On joue au tangram ! Je te propose une silhouette, a toi de la remplir avec les sept pieces.";
   }
+  if (/dames/.test(q) && /(joue|jouer|partie|on fait)/.test(q)) {
+    window.open("https://edespritcreatif78.github.io/esprit-creatif/dames/", "_blank");
+    return "On joue aux dames ! Le damier est ouvert, tu as les pions clairs et tu commences. Moi, je suis les pions fantome.";
+  }
+  if (/dames/.test(q) && /(regle|comment|explique)/.test(q)) {
+    return "Les dames internationales se jouent sur un damier de dix cases sur dix, vingt pions chacun. Un pion avance en diagonale vers l'avant, mais la prise est obligatoire, meme en arriere, et on doit toujours prendre le maximum de pions : c'est la prise majoritaire. Apres une prise, si on peut encore prendre, on continue : c'est la rafle. Un pion qui termine son tour sur la derniere rangee devient dame, et la dame vole sur de longues diagonales. Celui qui n'a plus de pions ou plus aucun coup possible a perdu. Dis-moi on joue aux dames quand tu es pret.";
+  }
   // Calendrier : « genere le calendrier du 20 novembre 2026 ligne 1 naissance ligne 2 Mirabel »
   // Virgules facultatives (la transcription vocale n'en met pas toujours),
   // lignes dans n'importe quel ordre, date aussi en 20/11/2026.
