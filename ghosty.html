@@ -641,6 +641,13 @@ async function gererCommandeTemps(question) {
     window.open("https://edespritcreatif78.github.io/esprit-creatif/dames/", "_blank");
     return "On joue aux dames ! Le damier est ouvert, tu as les pions clairs et tu commences. Moi, je suis les pions fantome.";
   }
+  if (/echecs/.test(q) && /(joue|jouer|partie|on fait)/.test(q)) {
+    window.open("https://edespritcreatif78.github.io/esprit-creatif/echecs/", "_blank");
+    return "On joue aux echecs ! L'echiquier est ouvert, tu as les blancs et tu commences. Moi, je suis les noirs.";
+  }
+  if (/echecs/.test(q) && /(regle|comment|explique)/.test(q)) {
+    return "Aux echecs, chaque piece se deplace a sa facon : le pion avance tout droit et prend en diagonale, le cavalier saute en L, le fou en diagonale, la tour en ligne droite, la dame partout, et le roi d'une case. Il y a aussi le roque pour mettre le roi a l'abri, la prise en passant, et la promotion du pion qui arrive au bout. Le but : mettre le roi adverse echec et mat, sans aucune case de fuite. Dis-moi on joue aux echecs quand tu es pret.";
+  }
   if (/dames/.test(q) && /(regle|comment|explique)/.test(q)) {
     return "Les dames internationales se jouent sur un damier de dix cases sur dix, vingt pions chacun. Un pion avance en diagonale vers l'avant, mais la prise est obligatoire, meme en arriere, et on doit toujours prendre le maximum de pions : c'est la prise majoritaire. Apres une prise, si on peut encore prendre, on continue : c'est la rafle. Un pion qui termine son tour sur la derniere rangee devient dame, et la dame vole sur de longues diagonales. Celui qui n'a plus de pions ou plus aucun coup possible a perdu. Dis-moi on joue aux dames quand tu es pret.";
   }

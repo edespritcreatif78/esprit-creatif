@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les Échecs — Ghosty</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Tahoma,sans-serif;background:linear-gradient(135deg,#8B6F47,#A0826D);color:#4a3826;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:18px 12px}
+header{text-align:center;color:#fff8ec}
+header .ghost{font-size:44px}
+h1{font-size:26px}
+.carte{background:#fff8ec;border-radius:24px;box-shadow:0 14px 34px rgba(60,45,25,.35);padding:18px;margin-top:14px;width:min(560px,96vw);text-align:center;position:relative}
+#message{font-size:17px;min-height:24px;margin-bottom:8px}
+#score{font-size:14px;opacity:.85;margin-bottom:8px}
+svg{width:100%;height:auto;touch-action:manipulation;border-radius:12px}
+.case-claire{fill:#f3e2c7}
+.case-sombre{fill:#a0826d}
+.dernier-coup{fill:#dc0a2d;opacity:.28}
+.echec{fill:#dc0a2d;opacity:.55}
+.sel{fill:none;stroke:#dc0a2d;stroke-width:.9}
+.destination{fill:#dc0a2d;opacity:.75;cursor:pointer}
+.prise-possible{fill:none;stroke:#dc0a2d;stroke-width:.7;opacity:.85;cursor:pointer}
+.piece{font-size:9.6px;text-anchor:middle;pointer-events:none;paint-order:stroke;stroke-linejoin:round}
+.piece-blanche{fill:#fff8ec;stroke:#4a3826;stroke-width:.55}
+.piece-noire{fill:#2e2118;stroke:#f3e2c7;stroke-width:.28}
+.coord{font-size:2.6px;pointer-events:none;font-weight:bold}
+button{background:#8B6F47;color:#fff;border:0;padding:10px 18px;border-radius:999px;font-size:15px;cursor:pointer;margin:6px}
+button.niveau{opacity:.55}button.niveau.actif{opacity:1;outline:3px solid #dc0a2d}
+.back{position:fixed;top:10px;left:10px;background:#fff8ec;color:#4a3826;padding:8px 14px;border-radius:999px;text-decoration:none;font-size:14px;box-shadow:0 2px 8px #0003}
+#promotion{display:none;position:absolute;inset:0;background:rgba(74,56,38,.72);border-radius:24px;z-index:10;flex-direction:column;align-items:center;justify-content:center;color:#fff8ec}
+#promotion .choix{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#promotion button{font-size:44px;padding:8px 16px;background:#fff8ec;color:#4a3826;line-height:1.15}
+#promotion button small{display:block;font-size:13px}
+@keyframes juiceShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@keyframes juiceGhost{0%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-46px) scale(1.5)}}
+.juice-shake{animation:juiceShake .4s ease}
+.fantome-volant{position:fixed;font-size:36px;pointer-events:none;animation:juiceGhost 1.1s ease forwards;z-index:99}
+.confetti{position:fixed;width:9px;height:9px;border-radius:2px;pointer-events:none;z-index:99}
+</style>
+</head>
+<body>
+<a class="back" href="../">← Retour à l'accueil</a>
+<header><div class="ghost" id="visage">👻</div><h1>Les Échecs</h1><p>Toi contre Ghosty — tu as les blancs, en bas, et tu commences</p></header>
+<div class="carte">
+<div id="message"></div><div id="score"></div>
+<svg id="plateau" viewBox="0 0 100 100"></svg>
+<div>Niveau de Ghosty :
+<button class="niveau" id="niv-facile" onclick="changerNiveau('facile')">😊 Facile</button>
+<button class="niveau" id="niv-normal" onclick="changerNiveau('normal')">👻 Normal</button>
+<button class="niveau" id="niv-fort" onclick="changerNiveau('fort')">😈 Fort</button></div>
+<button onclick="nouvellePartie()">Nouvelle partie</button>
+<button onclick="reglages()">⚙️ Relier à Ghosty</button>
+<button onclick="document.getElementById('regles').style.display=document.getElementById('regles').style.display==='block'?'none':'block'">📖 Règles du jeu</button>
+<div id="regles" style="display:none;text-align:left;line-height:1.55;margin-top:10px">
+<p><b>But du jeu :</b> mettre le roi de Ghosty échec et mat : il est attaqué et aucun coup ne peut le sauver. Tu as les pièces claires, en bas, et tu commences.</p>
+<p><b>Les pièces :</b> le pion avance d'une case (deux depuis sa case de départ) et prend en diagonale. Le cavalier saute en « L ». Le fou glisse en diagonale, la tour en ligne droite, la dame partout. Le roi bouge d'une case dans toutes les directions. On ne peut jamais laisser son roi en échec.</p>
+<p><b>Le roque :</b> si ni le roi ni la tour n'ont bougé, et que le chemin est libre et sans danger, le roi avance de deux cases vers la tour et celle-ci passe de l'autre côté. Touche le roi, puis sa case d'arrivée (g1 ou c1).</p>
+<p><b>Prise en passant :</b> si un pion adverse avance de deux cases et passe à côté du tien, tu peux le prendre comme s'il n'avait avancé que d'une — mais seulement tout de suite, au coup suivant.</p>
+<p><b>Promotion :</b> un pion qui arrive au bout de l'échiquier se transforme, au choix, en dame, tour, fou ou cavalier.</p>
+<p><b>Match nul :</b> pat (aucun coup possible sans être en échec), matériel insuffisant pour mater, 50 coups sans prise ni coup de pion, ou même position répétée trois fois.</p>
+</div>
+<div id="promotion">
+<p style="font-size:18px;margin-bottom:10px">Ton pion arrive au bout ! Il devient :</p>
+<div class="choix">
+<button onclick="choisirPromotion(5)">♛<small>Dame</small></button>
+<button onclick="choisirPromotion(4)">♜<small>Tour</small></button>
+<button onclick="choisirPromotion(3)">♝<small>Fou</small></button>
+<button onclick="choisirPromotion(2)">♞<small>Cavalier</small></button>
+</div>
+</div>
+</div>
+<script>
+// ===== LOGIQUE (pure, testable) =====
+// Échiquier 8x8, tableau de 64 cases, indice = ligne*8+colonne.
+// Ligne 0 en haut (rangée 8, camp Ghosty), ligne 7 en bas (rangée 1, camp Edouardo).
+// Pièces : 1 pion, 2 cavalier, 3 fou, 4 tour, 5 dame, 6 roi.
+// Signe : positif = blanc (Edouardo), négatif = noir (Ghosty).
+// État : {p, tour (1 blanc / -1 noir), roque (bits 1=K, 2=Q, 4=k, 8=q),
+//         ep (case de prise en passant ou -1), demi (coups depuis prise/pion)}
+const BLANC=1, NOIR=-1;
+const PION=1, CAVALIER=2, FOU=3, TOUR=4, DAME=5, ROI=6;
+const VALEURS={1:100,2:320,3:330,4:500,5:900,6:20000};
+function dans(r,c){return r>=0&&r<8&&c>=0&&c<8;}
+function positionInitiale(){
+  const p=Array(64).fill(0);
+  const rangee=[TOUR,CAVALIER,FOU,DAME,ROI,FOU,CAVALIER,TOUR];
+  for(let c=0;c<8;c++){
+    p[c]=-rangee[c]; p[8+c]=-PION;
+    p[48+c]=PION;    p[56+c]=rangee[c];
+  }
+  return {p:p,tour:BLANC,roque:15,ep:-1,demi:0};
+}
+function estAttaquee(p,cible,par){
+  const r=Math.floor(cible/8),c=cible%8;
+  // Pions : un pion blanc attaque vers le haut, il est donc sous la cible.
+  const rp=r+(par===BLANC?1:-1);
+  for(const dc of [-1,1])
+    if(dans(rp,c+dc)&&p[rp*8+c+dc]===par*PION)return true;
+  for(const [dr,dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]])
+    if(dans(r+dr,c+dc)&&p[(r+dr)*8+c+dc]===par*CAVALIER)return true;
+  for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){
+    if(!dr&&!dc)continue;
+    if(dans(r+dr,c+dc)&&p[(r+dr)*8+c+dc]===par*ROI)return true;
+  }
+  const glissantes=[
+    {dirs:[[-1,-1],[-1,1],[1,-1],[1,1]],types:[FOU,DAME]},
+    {dirs:[[-1,0],[1,0],[0,-1],[0,1]],types:[TOUR,DAME]}
+  ];
+  for(const g of glissantes)for(const [dr,dc] of g.dirs){
+    let r2=r+dr,c2=c+dc;
+    while(dans(r2,c2)){
+      const v=p[r2*8+c2];
+      if(v){
+        if(Math.sign(v)===par&&g.types.includes(Math.abs(v)))return true;
+        break;
+      }
+      r2+=dr;c2+=dc;
+    }
+  }
+  return false;
+}
+function enEchec(etat,camp){
+  const roi=etat.p.indexOf(camp*ROI);
+  return roi>=0&&estAttaquee(etat.p,roi,-camp);
+}
+function coupsPseudo(etat){
+  const p=etat.p,camp=etat.tour,coups=[];
+  function ajouter(de,vers,extra){
+    coups.push(Object.assign({de:de,vers:vers,piece:p[de],prise:p[vers],
+      promotion:0,roque:null,epCapture:false,double:false},extra||{}));
+  }
+  for(let i=0;i<64;i++){
+    const v=p[i];
+    if(!v||Math.sign(v)!==camp)continue;
+    const type=Math.abs(v),r=Math.floor(i/8),c=i%8;
+    if(type===PION){
+      const dir=camp===BLANC?-1:1;
+      const depart=camp===BLANC?6:1, arrivee=camp===BLANC?0:7;
+      const devant=(r+dir)*8+c;
+      if(dans(r+dir,c)&&!p[devant]){
+        if(r+dir===arrivee)for(const promo of [DAME,TOUR,FOU,CAVALIER])ajouter(i,devant,{promotion:promo});
+        else{
+          ajouter(i,devant);
+          const double=(r+2*dir)*8+c;
+          if(r===depart&&!p[double])ajouter(i,double,{double:true});
+        }
+      }
+      for(const dc of [-1,1]){
+        const r2=r+dir,c2=c+dc;
+        if(!dans(r2,c2))continue;
+        const vers=r2*8+c2;
+        if(p[vers]&&Math.sign(p[vers])!==camp){
+          if(r2===arrivee)for(const promo of [DAME,TOUR,FOU,CAVALIER])ajouter(i,vers,{promotion:promo});
+          else ajouter(i,vers);
+        }else if(vers===etat.ep&&!p[vers]){
+          ajouter(i,vers,{epCapture:true,prise:-camp*PION});
+        }
+      }
+    }else if(type===CAVALIER||type===ROI){
+      const dirs=type===CAVALIER
+        ?[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]
+        :[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+      for(const [dr,dc] of dirs){
+        const r2=r+dr,c2=c+dc;
+        if(!dans(r2,c2))continue;
+        const vers=r2*8+c2;
+        if(!p[vers]||Math.sign(p[vers])!==camp)ajouter(i,vers);
+      }
+      if(type===ROI){
+        // Roque : droits, cases libres (la sécurité du roi est vérifiée
+        // dans coupsLegaux, y compris la case traversée).
+        const base=camp===BLANC?56:0;
+        const petit=camp===BLANC?1:4, grand=camp===BLANC?2:8;
+        if(i===base+4){
+          if((etat.roque&petit)&&!p[base+5]&&!p[base+6]&&p[base+7]===camp*TOUR)
+            ajouter(i,base+6,{roque:'petit'});
+          if((etat.roque&grand)&&!p[base+3]&&!p[base+2]&&!p[base+1]&&p[base]===camp*TOUR)
+            ajouter(i,base+2,{roque:'grand'});
+        }
+      }
+    }else{
+      let dirs=[];
+      if(type===FOU||type===DAME)dirs=dirs.concat([[-1,-1],[-1,1],[1,-1],[1,1]]);
+      if(type===TOUR||type===DAME)dirs=dirs.concat([[-1,0],[1,0],[0,-1],[0,1]]);
+      for(const [dr,dc] of dirs){
+        let r2=r+dr,c2=c+dc;
+        while(dans(r2,c2)){
+          const vers=r2*8+c2;
+          if(!p[vers])ajouter(i,vers);
+          else{
+            if(Math.sign(p[vers])!==camp)ajouter(i,vers);
+            break;
+          }
+          r2+=dr;c2+=dc;
+        }
+      }
+    }
+  }
+  return coups;
+}
+function appliquerCoup(etat,coup){
+  const p=etat.p.slice(),camp=etat.tour;
+  const piece=p[coup.de];
+  p[coup.de]=0;
+  if(coup.epCapture)p[coup.vers+(camp===BLANC?8:-8)]=0;
+  p[coup.vers]=coup.promotion?camp*coup.promotion:piece;
+  if(coup.roque){
+    const base=camp===BLANC?56:0;
+    if(coup.roque==='petit'){p[base+5]=p[base+7];p[base+7]=0;}
+    else{p[base+3]=p[base];p[base]=0;}
+  }
+  let roque=etat.roque;
+  if(Math.abs(piece)===ROI)roque&=camp===BLANC?~3:~12;
+  // Une tour qui part de son coin, ou y est prise, fait perdre le droit.
+  const coins={63:1,56:2,7:4,0:8};
+  if(coins[coup.de])roque&=~coins[coup.de];
+  if(coins[coup.vers])roque&=~coins[coup.vers];
+  return {p:p,tour:-camp,roque:roque,
+    ep:coup.double?(coup.de+coup.vers)/2:-1,
+    demi:(Math.abs(piece)===PION||coup.prise)?0:etat.demi+1};
+}
+function coupsLegaux(etat){
+  const camp=etat.tour;
+  const roiDepart=etat.p.indexOf(camp*ROI);
+  return coupsPseudo(etat).filter(coup=>{
+    if(coup.roque){
+      // Ni départ, ni case traversée, ni arrivée sous attaque.
+      const transit=(coup.de+coup.vers)/2;
+      if(estAttaquee(etat.p,coup.de,-camp)||
+         estAttaquee(etat.p,transit,-camp)||
+         estAttaquee(etat.p,coup.vers,-camp))return false;
+    }
+    // Le roi ne doit pas rester en échec après le coup (simulation légère).
+    const p=etat.p.slice();
+    p[coup.vers]=p[coup.de];p[coup.de]=0;
+    if(coup.epCapture)p[coup.vers+(camp===BLANC?8:-8)]=0;
+    const roi=Math.abs(coup.piece)===ROI?coup.vers:roiDepart;
+    return !estAttaquee(p,roi,-camp);
+  });
+}
+function materielInsuffisant(p){
+  const pieces=[];
+  for(let i=0;i<64;i++){
+    const t=Math.abs(p[i]);
+    if(t&&t!==ROI)pieces.push({type:t,camp:Math.sign(p[i]),case:i});
+  }
+  if(!pieces.length)return true;
+  if(pieces.length===1&&(pieces[0].type===FOU||pieces[0].type===CAVALIER))return true;
+  // Fou contre fou, fous sur cases de même couleur : nul.
+  if(pieces.length===2&&pieces.every(x=>x.type===FOU)&&pieces[0].camp!==pieces[1].camp){
+    const couleur=x=>(Math.floor(x.case/8)+x.case%8)%2;
+    if(couleur(pieces[0])===couleur(pieces[1]))return true;
+  }
+  return false;
+}
+function clePosition(etat){
+  return etat.p.join(',')+'|'+etat.tour+'|'+etat.roque+'|'+etat.ep;
+}
+// repetitions : nombre d'occurrences de la position actuelle (historique inclus).
+function statutPartie(etat,repetitions){
+  const coups=coupsLegaux(etat);
+  if(!coups.length)return enEchec(etat,etat.tour)?'mat':'pat';
+  if(materielInsuffisant(etat.p))return 'nulle-materiel';
+  if(etat.demi>=100)return 'nulle-50';
+  if(repetitions>=3)return 'nulle-repetition';
+  return 'en-cours';
+}
+function perft(etat,profondeur){
+  if(profondeur===0)return 1;
+  let n=0;
+  for(const coup of coupsLegaux(etat))n+=perft(appliquerCoup(etat,coup),profondeur-1);
+  return n;
+}
+// Tables positionnelles (point de vue blanc, rangée 8 en premier).
+const PST={
+1:[0,0,0,0,0,0,0,0,50,50,50,50,50,50,50,50,10,10,20,30,30,20,10,10,5,5,10,25,25,10,5,5,0,0,0,20,20,0,0,0,5,-5,-10,0,0,-10,-5,5,5,10,10,-20,-20,10,10,5,0,0,0,0,0,0,0,0],
+2:[-50,-40,-30,-30,-30,-30,-40,-50,-40,-20,0,0,0,0,-20,-40,-30,0,10,15,15,10,0,-30,-30,5,15,20,20,15,5,-30,-30,0,15,20,20,15,0,-30,-30,5,10,15,15,10,5,-30,-40,-20,0,5,5,0,-20,-40,-50,-40,-30,-30,-30,-30,-40,-50],
+3:[-20,-10,-10,-10,-10,-10,-10,-20,-10,0,0,0,0,0,0,-10,-10,0,5,10,10,5,0,-10,-10,5,5,10,10,5,5,-10,-10,0,10,10,10,10,0,-10,-10,10,10,10,10,10,10,-10,-10,5,0,0,0,0,5,-10,-20,-10,-10,-10,-10,-10,-10,-20],
+4:[0,0,0,0,0,0,0,0,5,10,10,10,10,10,10,5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,0,0,0,5,5,0,0,0],
+5:[-20,-10,-10,-5,-5,-10,-10,-20,-10,0,0,0,0,0,0,-10,-10,0,5,5,5,5,0,-10,-5,0,5,5,5,5,0,-5,0,0,5,5,5,5,0,-5,-10,5,5,5,5,5,0,-10,-10,0,5,0,0,0,0,-10,-20,-10,-10,-5,-5,-10,-10,-20],
+6:[-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-20,-30,-30,-40,-40,-30,-30,-20,-10,-20,-20,-20,-20,-20,-20,-10,20,20,0,0,0,0,20,20,20,30,10,0,0,10,30,20]
+};
+function evaluer(etat){
+  // Score du point de vue de Ghosty (noir).
+  let score=0;
+  for(let i=0;i<64;i++){
+    const v=etat.p[i];if(!v)continue;
+    const type=Math.abs(v),r=Math.floor(i/8),c=i%8;
+    const pst=Math.sign(v)===BLANC?PST[type][i]:PST[type][(7-r)*8+c];
+    const val=VALEURS[type]+pst;
+    score+=Math.sign(v)===NOIR?val:-val;
+  }
+  return score;
+}
+function trierCoups(coups){
+  // Prises d'abord (MVV-LVA), promotions ensuite : élagage plus efficace.
+  for(const coup of coups){
+    coup._tri=0;
+    if(coup.prise)coup._tri=10*VALEURS[Math.abs(coup.prise)]-VALEURS[Math.abs(coup.piece)]/10;
+    if(coup.promotion)coup._tri+=VALEURS[coup.promotion];
+  }
+  coups.sort((a,b)=>b._tri-a._tri);
+  return coups;
+}
+function recherche(etat,profondeur,alpha,beta){
+  if(etat.demi>=100||materielInsuffisant(etat.p))return 0;
+  if(profondeur===0){
+    // Feuille : on ne génère les coups que si le roi est en échec,
+    // pour repérer un mat sans payer la génération partout.
+    if(enEchec(etat,etat.tour)&&!coupsLegaux(etat).length)
+      return etat.tour===NOIR?-100000:100000;
+    return evaluer(etat);
+  }
+  const coups=coupsLegaux(etat);
+  if(!coups.length)
+    return enEchec(etat,etat.tour)
+      ?(etat.tour===NOIR?-100000-profondeur:100000+profondeur)
+      :0;
+  trierCoups(coups);
+  if(etat.tour===NOIR){
+    let meilleur=-Infinity;
+    for(const coup of coups){
+      meilleur=Math.max(meilleur,recherche(appliquerCoup(etat,coup),profondeur-1,alpha,beta));
+      alpha=Math.max(alpha,meilleur);
+      if(beta<=alpha)break;
+    }
+    return meilleur;
+  }
+  let meilleur=Infinity;
+  for(const coup of coups){
+    meilleur=Math.min(meilleur,recherche(appliquerCoup(etat,coup),profondeur-1,alpha,beta));
+    beta=Math.min(beta,meilleur);
+    if(beta<=alpha)break;
+  }
+  return meilleur;
+}
+const NIVEAUX={
+  facile:{profondeur:1,tolerance:200,erreur:0.5},
+  normal:{profondeur:2,tolerance:50,erreur:0.05},
+  fort:{profondeur:3,tolerance:0,erreur:0}
+};
+let niveauGhosty=(typeof localStorage!=='undefined'&&localStorage.getItem('echecsNiveau'))||'normal';
+if(!NIVEAUX[niveauGhosty])niveauGhosty='normal';
+function choisirCoupGhosty(etat,niveau){
+  const coups=coupsLegaux(etat);
+  if(!coups.length)return null;
+  const cfg=NIVEAUX[niveau||niveauGhosty];
+  trierCoups(coups);
+  const notes=coups.map(coup=>({coup:coup,
+    note:recherche(appliquerCoup(etat,coup),cfg.profondeur-1,-Infinity,Infinity)}));
+  notes.sort((a,b)=>b.note-a.note);
+  // En facile, Ghosty laisse souvent passer l'occasion : il pioche
+  // volontiers dans la moitié faible de ses coups.
+  if(Math.random()<cfg.erreur){
+    const faibles=notes.slice(Math.floor(notes.length/2));
+    return faibles[Math.floor(Math.random()*faibles.length)].coup;
+  }
+  const max=notes[0].note;
+  const candidats=notes.filter(x=>x.note>=max-cfg.tolerance);
+  return candidats[Math.floor(Math.random()*candidats.length)].coup;
+}
+function changerNiveau(n){
+  niveauGhosty=n;localStorage.setItem('echecsNiveau',n);majBoutonsNiveau();
+  const dit={facile:"D'accord, je serai gentil... un peu.",normal:"Niveau normal, on joue pour de vrai.",fort:"Niveau fort ? Tu l'auras voulu !"};
+  document.getElementById('message').textContent=dit[n];
+  envoyerEvenement(dit[n],n==='fort'?'fier':'reflechit');
+}
+function majBoutonsNiveau(){
+  ['facile','normal','fort'].forEach(n=>{
+    const b=document.getElementById('niv-'+n);
+    if(b)b.classList.toggle('actif',n===niveauGhosty);
+  });
+}
+const LETTRES={1:'',2:'C',3:'F',4:'T',5:'D',6:'R'};
+function nomCase(i){return 'abcdefgh'[i%8]+(8-Math.floor(i/8));}
+function notation(coup,statut){
+  let n;
+  if(coup.roque)n=coup.roque==='petit'?'O-O':'O-O-O';
+  else if(Math.abs(coup.piece)===PION)
+    n=(coup.prise?'abcdefgh'[coup.de%8]+'x':'')+nomCase(coup.vers)+
+      (coup.promotion?'='+LETTRES[coup.promotion]:'');
+  else n=LETTRES[Math.abs(coup.piece)]+(coup.prise?'x':'')+nomCase(coup.vers);
+  if(statut==='mat')n+='#';
+  return n;
+}
+// ===== FIN LOGIQUE =====
+
+// ===== INTERFACE =====
+const GLYPHES={1:'♟',2:'♞',3:'♝',4:'♜',5:'♛',6:'♚'};
+const NOMS={1:'pion',2:'cavalier',3:'fou',4:'tour',5:'dame',6:'roi'};
+const VISAGES={fier:'😏',panique:'😱',surpris:'😮',sonne:'😵',reflechit:'🤔',neutre:'👻'};
+let etat,selection,coupsJoueur,dernierCoup,termine,historique;
+let tourGhostyEnCours=false,numeroPartie=0,promotionEnAttente=null;
+let dernierCommentairePrise=0,alternancePrise=false;
+function nouvellePartie(){
+  numeroPartie++;tourGhostyEnCours=false;promotionEnAttente=null;
+  document.getElementById('promotion').style.display='none';
+  etat=positionInitiale();selection=null;dernierCoup=null;termine=false;
+  historique=new Map([[clePosition(etat),1]]);
+  coupsJoueur=coupsLegaux(etat);
+  dessiner("À toi de jouer, tu as les blancs.");
+  exprimer("On joue aux échecs ! Tu as les blancs, à toi de commencer. Que le meilleur fantôme gagne !","fier");
+}
+function destinations(){
+  if(selection===null)return[];
+  return coupsJoueur.filter(c=>c.de===selection);
+}
+function clic(i){
+  if(termine||tourGhostyEnCours||promotionEnAttente)return;
+  if(selection!==null){
+    const vers=coupsJoueur.filter(c=>c.de===selection&&c.vers===i);
+    if(vers.length){
+      if(vers.length>1){ // promotions : demander la pièce
+        promotionEnAttente=vers;
+        document.getElementById('promotion').style.display='flex';
+        return;
+      }
+      jouerCoupJoueur(vers[0]);
+      return;
+    }
+  }
+  if(etat.p[i]>0&&coupsJoueur.some(c=>c.de===i)){
+    selection=i;
+    dessiner("Pièce choisie, touche sa destination.");
+  }else if(selection!==null){
+    selection=null;
+    dessiner("À toi de jouer.");
+  }
+}
+function choisirPromotion(type){
+  if(!promotionEnAttente)return;
+  const coup=promotionEnAttente.find(c=>c.promotion===type);
+  promotionEnAttente=null;
+  document.getElementById('promotion').style.display='none';
+  if(coup)jouerCoupJoueur(coup);
+}
+function enregistrer(coup){
+  etat=appliquerCoup(etat,coup);
+  dernierCoup=coup;
+  const cle=clePosition(etat);
+  historique.set(cle,(historique.get(cle)||0)+1);
+  return statutPartie(etat,historique.get(cle));
+}
+function jouerCoupJoueur(coup){
+  selection=null;
+  const statut=enregistrer(coup);
+  const note=notation(coup,statut);
+  if(coup.prise)juicePrise(coup.vers);
+  if(statut!=='en-cours'){finDePartie(statut,true,note);return;}
+  commenter(coup,true,note);
+  dessiner("Tu joues "+note+". Ghosty réfléchit…");
+  planifierTourGhosty();
+}
+function planifierTourGhosty(){
+  tourGhostyEnCours=true;
+  const partie=numeroPartie;
+  setTimeout(()=>{if(partie!==numeroPartie)return;tourGhosty();},650);
+}
+function tourGhosty(){
+  if(termine){tourGhostyEnCours=false;return;}
+  const coup=choisirCoupGhosty(etat);
+  tourGhostyEnCours=false;
+  if(!coup)return;
+  const statut=enregistrer(coup);
+  const note=notation(coup,statut);
+  if(coup.prise)juicePrise(coup.vers);
+  if(statut!=='en-cours'){finDePartie(statut,false,note);return;}
+  coupsJoueur=coupsLegaux(etat);
+  commenter(coup,false,note);
+  dessiner("Ghosty joue "+note+(enEchec(etat,BLANC)?". Échec ! À toi de protéger ton roi.":". À toi de jouer."));
+}
+function finDePartie(statut,parJoueur,note){
+  termine=true;coupsJoueur=[];
+  if(statut==='mat'&&parJoueur){
+    juiceVictoire();
+    dessiner(note+" — Échec et mat, tu gagnes ! Bravo !");
+    exprimer("Échec et mat... tu gagnes aux échecs ! Je suis sonné. Bien joué, Edouardo.","sonne");
+  }else if(statut==='mat'){
+    dessiner(note+" — Échec et mat, Ghosty gagne cette fois. Belle partie !");
+    exprimer("Échec et mat ! Je gagne aux échecs. Belle partie, on remet ça quand tu veux.","fier");
+  }else{
+    const raisons={'pat':"Pat : plus aucun coup possible, match nul.",
+      'nulle-materiel':"Matériel insuffisant pour mater, match nul.",
+      'nulle-50':"50 coups sans prise ni pion, match nul.",
+      'nulle-repetition':"Même position trois fois, match nul."};
+    dessiner(note+" — "+raisons[statut]);
+    exprimer(raisons[statut]+" On est à égalité, il faudra une revanche.","reflechit");
+  }
+}
+function commenter(coup,parJoueur,note){
+  const echec=enEchec(etat,etat.tour);
+  if(echec){
+    if(parJoueur)exprimer("Échec ! Mon roi est en danger, je dois me protéger.","surpris");
+    else exprimer("Échec ! À toi de protéger ton roi.","fier");
+    return;
+  }
+  if(coup.promotion){
+    if(parJoueur)exprimer("Oh ! Ton pion devient une "+NOMS[coup.promotion]+". Ça va se compliquer pour moi…","surpris");
+    else exprimer("Et voilà, mon pion devient une "+NOMS[coup.promotion]+" ! Attention à toi.","fier");
+    return;
+  }
+  if(coup.roque){
+    if(parJoueur)exprimer("Tu roques, ton roi est bien à l'abri maintenant.","surpris");
+    else exprimer("Je roque, mon roi est en sécurité.","fier");
+    return;
+  }
+  if(coup.prise&&Date.now()-dernierCommentairePrise>25000){
+    dernierCommentairePrise=Date.now();
+    if(parJoueur){
+      alternancePrise=!alternancePrise;
+      exprimer(alternancePrise
+        ?"Aïe, tu me prends mon "+NOMS[Math.abs(coup.prise)]+" !"
+        :"Oh, bien vu, je ne l'avais pas vu venir.",
+        alternancePrise?"panique":"surpris");
+    }else{
+      exprimer("Je te prends ton "+NOMS[Math.abs(coup.prise)]+", merci !","fier");
+    }
+  }
+}
+function exprimer(texte,humeur){
+  document.getElementById('visage').textContent=VISAGES[humeur]||'👻';
+  envoyerEvenement(texte,humeur);
+}
+function avantage(){
+  let score=0;
+  for(const v of etat.p)if(v&&Math.abs(v)!==ROI)score+=Math.sign(v)*VALEURS[Math.abs(v)];
+  const pions=Math.round(score/100);
+  if(!pions)return "Matériel : égalité";
+  return "Avantage matériel : +"+Math.abs(pions)+(pions>0?" pour toi":" pour Ghosty");
+}
+function dessiner(msg){
+  document.getElementById('message').textContent=msg;
+  document.getElementById('score').textContent=avantage();
+  const dests=destinations();
+  const roiEchec=enEchec(etat,etat.tour)?etat.p.indexOf(etat.tour*ROI):-1;
+  let h='';
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+    const i=r*8+c,x=c*12.5,y=r*12.5;
+    h+=`<rect class="${(r+c)%2===0?'case-claire':'case-sombre'}" x="${x}" y="${y}" width="12.5" height="12.5"/>`;
+    if(dernierCoup&&(i===dernierCoup.de||i===dernierCoup.vers))
+      h+=`<rect class="dernier-coup" x="${x}" y="${y}" width="12.5" height="12.5"/>`;
+    if(i===roiEchec)
+      h+=`<rect class="echec" x="${x}" y="${y}" width="12.5" height="12.5"/>`;
+    if(c===0)h+=`<text class="coord" x="${x+0.7}" y="${y+3.4}" fill="${r%2===0?'#a0826d':'#f3e2c7'}">${8-r}</text>`;
+    if(r===7)h+=`<text class="coord" x="${x+9.6}" y="${y+11.6}" fill="${c%2===0?'#f3e2c7':'#a0826d'}">${'abcdefgh'[c]}</text>`;
+  }
+  for(let i=0;i<64;i++){
+    const v=etat.p[i];if(!v)continue;
+    const r=Math.floor(i/8),c=i%8;
+    h+=`<text class="piece ${v>0?'piece-blanche':'piece-noire'}" x="${c*12.5+6.25}" y="${r*12.5+9.4}">${GLYPHES[Math.abs(v)]}</text>`;
+  }
+  if(selection!==null){
+    const r=Math.floor(selection/8),c=selection%8;
+    h+=`<rect class="sel" x="${c*12.5+0.45}" y="${r*12.5+0.45}" width="11.6" height="11.6" rx="1.6"/>`;
+  }
+  const vues=new Set();
+  dests.forEach(coup=>{
+    if(vues.has(coup.vers))return;
+    vues.add(coup.vers);
+    const r=Math.floor(coup.vers/8),c=coup.vers%8;
+    h+=coup.prise
+      ?`<circle class="prise-possible" cx="${c*12.5+6.25}" cy="${r*12.5+6.25}" r="5.4"/>`
+      :`<circle class="destination" cx="${c*12.5+6.25}" cy="${r*12.5+6.25}" r="1.9"/>`;
+  });
+  // Zones tactiles par-dessus tout.
+  for(let i=0;i<64;i++){
+    const r=Math.floor(i/8),c=i%8;
+    h+=`<rect x="${c*12.5}" y="${r*12.5}" width="12.5" height="12.5" fill="transparent" style="cursor:pointer" onclick="clic(${i})"/>`;
+  }
+  document.getElementById('plateau').innerHTML=h;
+}
+function reglages(){
+  const url=prompt("Adresse du backend Apps Script (URL /exec, la même que Ghosty) :",localStorage.getItem('moulinBackend')||'');
+  if(url===null)return; localStorage.setItem('moulinBackend',url.trim());
+  const tok=prompt("Jeton de l'appareil (le même que Ghosty) :",localStorage.getItem('moulinToken')||'');
+  if(tok!==null)localStorage.setItem('moulinToken',tok.trim());
+  alert("Relié à Ghosty. Ouvre sa page à côté, il commentera la partie.");
+}
+function envoyerEvenement(texte,humeur){
+  const url=localStorage.getItem('moulinBackend'),tok=localStorage.getItem('moulinToken');
+  if(!url||!tok)return;
+  fetch(url,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({type:'jeu_evenement',token:tok,texte:texte,humeur:humeur})}).catch(()=>{});
+}
+function juicePrise(i){
+  const carte=document.querySelector('.carte');
+  carte.classList.remove('juice-shake');void carte.offsetWidth;carte.classList.add('juice-shake');
+  const svg=document.getElementById('plateau'),rect=svg.getBoundingClientRect();
+  const r=Math.floor(i/8),c=i%8;
+  const f=document.createElement('div');f.className='fantome-volant';f.textContent='👻';
+  f.style.left=(rect.left+(c*12.5+6.25)/100*rect.width-18)+'px';
+  f.style.top=(rect.top+(r*12.5+6.25)/100*rect.height-18)+'px';
+  document.body.appendChild(f);setTimeout(()=>f.remove(),1200);
+}
+function juiceVictoire(){
+  for(let k=0;k<40;k++){
+    const c=document.createElement('div');c.className='confetti';
+    c.style.background=['#e8c39a','#fff','#dc0a2d','#8B6F47','#ffd700'][k%5];
+    c.style.left=(Math.random()*window.innerWidth)+'px';c.style.top='-12px';
+    document.body.appendChild(c);
+    c.animate([{transform:'translateY(0) rotate(0)'},{transform:'translateY('+window.innerHeight+'px) rotate(540deg)'}],{duration:1800+Math.random()*1200,easing:'ease-in'}).onfinish=()=>c.remove();
+  }
+}
+majBoutonsNiveau();
+nouvellePartie();
+</script>
+</body>
+</html>
