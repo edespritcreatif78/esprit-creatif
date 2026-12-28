@@ -42,6 +42,10 @@
   #recadrage{width:260px;height:260px;overflow:hidden;border-radius:8px;position:relative;background:#ddd;touch-action:none;cursor:grab;margin-top:8px;display:none}
   #recadrage img{position:absolute;user-select:none;-webkit-user-drag:none}
   input[type=range]{width:260px}
+  .tuile.film{background:linear-gradient(100deg,#e8cf9f,#dfc08a 40%,#eacf9c 70%,#dcbd84)}
+  .pellicule{position:absolute;top:0;bottom:0;width:20px;background:#3a2a18;display:flex;flex-direction:column;justify-content:space-evenly;align-items:center}
+  .pellicule.gauche{left:0}.pellicule.droite{right:0}
+  .pellicule i{width:10px;height:13px;background:#f3ead9;border-radius:2px;display:block}
 </style>
 </head>
 <body>
@@ -141,11 +145,16 @@ function rendre(){
   const frise = $('frise'); frise.innerHTML = '';
   tuiles.forEach((t,i)=>{
     const d = document.createElement('div');
-    d.className = 'tuile' + (i===sel ? ' sel' : '');
+    d.className = 'tuile' + (t.type==='film' ? ' film' : '') + (i===sel ? ' sel' : '');
     if(t.type==='photo' && t.photo){
       d.innerHTML = '<img class="photo" src="'+t.photo+'" style="transform:scale('+(t.zoom||1)+') translate('+(t.dx||0)+'%,'+(t.dy||0)+'%)">';
     } else {
-      let html = '<svg class="icone" viewBox="0 0 48 48">'+ICONES[t.type]+'</svg>';
+      let html = '';
+      if(t.type==='film'){
+        const trous = '<i></i>'.repeat(6);
+        html += '<div class="pellicule gauche">'+trous+'</div><div class="pellicule droite">'+trous+'</div>';
+      }
+      html += '<svg class="icone" viewBox="0 0 48 48">'+ICONES[t.type]+'</svg>';
       html += '<div class="titre">'+(t.titre||'')+'</div>';
       if(t.date) html += '<div class="date">'+t.date+'</div>';
       if(t.texte) html += '<div class="texte">'+t.texte+'</div>';
@@ -239,6 +248,12 @@ $('exporter').onclick=()=>{
     if(t.type==='photo' && t.photo){
       svg+='<image href="'+t.photo+'" x="0" y="0" width="100" height="100" preserveAspectRatio="xMidYMid slice"/>';
     } else {
+      if(t.type==='film'){
+        [0,88].forEach(bx=>{
+          svg+='<rect x="'+bx+'" y="0" width="12" height="100" fill="#000"/>';
+          for(let k=0;k<6;k++) svg+='<rect x="'+(bx+3)+'" y="'+(5+k*16)+'" width="6" height="8" rx="1" fill="#fff"/>';
+        });
+      }
       svg+='<g transform="translate(32,14) scale(0.75)" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">'+ICONES[t.type]+'</g>';
       svg+='<text x="50" y="62" text-anchor="middle" font-family="Georgia" font-size="8" fill="#000">'+echapper(t.titre)+'</text>';
       if(t.date) svg+='<text x="50" y="72" text-anchor="middle" font-family="Georgia" font-size="6" letter-spacing="2" fill="#000">'+echapper(t.date)+'</text>';
