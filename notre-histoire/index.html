@@ -325,14 +325,29 @@ $('chercher').onclick = async () => {
     zone.innerHTML = '<p class="aide">La recherche a échoué, vérifiez la connexion ou écrivez le titre et l\'artiste à la main.</p>';
   }
 };
-// --- Recherche film : API publique iTunes, directe, sans configuration ---
+// --- Recherche film : Wikipédia FR, directe, sans configuration ---
 function chercherFilm(requete){
   return new Promise((resolve, reject) => {
-    const cb = 'itunesCb' + Date.now();
-    window[cb] = donnees => { delete window[cb]; script.remove(); resolve(donnees.results || []); };
+    const cb = 'wikiCb' + Date.now();
+    window[cb] = donnees => {
+      delete window[cb]; script.remove();
+      const pages = donnees.query && donnees.query.pages ? Object.values(donnees.query.pages) : [];
+      pages.sort((a,b) => (a.index||99) - (b.index||99));
+      resolve(pages.map(pg => {
+        const extrait = pg.extract || '';
+        const m = extrait.match(/sorti(?:e)? en (\d{4})/) || extrait.match(/\((\d{4})\)/) || extrait.match(/film[^.]*?(\d{4})/);
+        return {
+          titre: pg.title.replace(/\s*\((film|série télévisée|film d'animation)\)\s*$/, ''),
+          annee: m ? m[1] : '',
+          affiche: pg.thumbnail ? pg.thumbnail.source : '',
+          resume: extrait.split('\n')[0].slice(0, 110)
+        };
+      }).filter(f => f.annee || /film/i.test(f.resume)));
+    };
     const script = document.createElement('script');
-    script.src = 'https://itunes.apple.com/search?entity=movie&country=FR&limit=8&callback=' + cb
-      + '&term=' + encodeURIComponent(requete);
+    script.src = 'https://fr.wikipedia.org/w/api.php?action=query&format=json&generator=search'
+      + '&gsrlimit=8&prop=pageimages|extracts&exintro=1&explaintext=1&pithumbsize=100'
+      + '&callback=' + cb + '&gsrsearch=' + encodeURIComponent(requete + ' film');
     script.onerror = () => { delete window[cb]; reject(new Error('reseau')); };
     document.body.appendChild(script);
   });
@@ -347,16 +362,16 @@ $('chercher-film').onclick = async () => {
     if(!films.length){ zone.innerHTML = '<p class="aide">Aucun résultat, vérifiez l\'orthographe du titre.</p>'; return; }
     zone.innerHTML = '';
     films.forEach(f => {
-      const annee = f.releaseDate ? f.releaseDate.slice(0,4) : '';
       const ligne = document.createElement('div');
       ligne.style.cssText = 'display:flex;gap:10px;align-items:center;margin:8px 0;background:#fffaf0;border:1px solid #c8ab7d;border-radius:8px;padding:8px';
-      ligne.innerHTML = (f.artworkUrl100 ? '<img src="'+f.artworkUrl100+'" width="36" height="54" style="border-radius:4px">' : '')
-        + '<div style="flex:1"><strong>'+f.trackName+'</strong><br><span class="aide">'+annee+(f.artistName ? ' — '+f.artistName : '')+'</span></div>';
+      ligne.innerHTML = (f.affiche ? '<img src="'+f.affiche+'" width="44" style="border-radius:4px">' : '')
+        + '<div style="flex:1"><strong>'+f.titre+'</strong> <span class="aide">'+f.annee+'</span>'
+        + '<br><span class="aide">'+f.resume+'...</span></div>';
       const valider = document.createElement('button');
       valider.className = 'action'; valider.textContent = 'Valider';
       valider.onclick = () => {
-        tuiles[sel].titre = f.trackName;
-        tuiles[sel].date = annee;
+        tuiles[sel].titre = f.titre;
+        tuiles[sel].date = f.annee;
         tuiles[sel].texte = '';
         zone.innerHTML = '<p class="aide">Film validé, il est sur la tuile.</p>';
         rendre();
