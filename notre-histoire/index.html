@@ -84,9 +84,11 @@
       <p class="aide">Écoutez l'extrait, validez le bon morceau : le titre et l'artiste seront gravés sur la tuile, avec la barre de progression et les boutons de lecture.</p>
     </div>
     <div id="bloc-film" style="display:none">
-      <label>Lien du film <span class="aide">(bande-annonce, fiche...)</span></label>
-      <input type="text" id="f-film" placeholder="https://...">
-      <p class="aide">Un QR code sera gravé : on le scanne avec le téléphone pour ouvrir le lien.</p>
+      <label>Chercher votre film</label>
+      <input type="text" id="f-recherche-film" placeholder="Nom du film, ex. Amélie Poulain">
+      <div class="boutons"><button class="action" id="chercher-film">Chercher</button></div>
+      <div id="resultats-film"></div>
+      <p class="aide">Validez le bon film : le nom et l'année seront gravés sur la tuile.</p>
     </div>
     <div class="boutons">
       <button class="action secondaire" id="gauche">← Déplacer</button>
@@ -155,14 +157,10 @@ function rendre(){
         + '<path d="M22 8 v14 h-3 V8 Z M38 8 L24 15 L38 22 Z"/>'
         + '<circle cx="60" cy="15" r="13" fill="none" stroke="#5d3f22" stroke-width="2.4"/><path d="M56 9 L67 15 L56 21 Z"/>'
         + '<path d="M98 8 v14 h3 V8 Z M82 8 L96 15 L82 22 Z"/></svg></div>';
-      if(t.type==='film' && t.film) html += '<div class="qr" id="qr'+i+'"></div>';
       d.innerHTML = html;
     }
     d.onclick = ()=>{ sel=i; rendre(); };
     frise.appendChild(d);
-    if(((t.type==='film' && t.film) || (t.type==='musique' && t.lienMusique && !codeSpotify(t.spotify))) && window.QRCode){
-      new QRCode(document.getElementById('qr'+i), {text:t.film || t.lienMusique, width:64, height:64});
-    }
   });
   const plus = document.createElement('button');
   plus.className='ajout'; plus.textContent='+'; plus.title='Ajouter une tuile';
@@ -185,7 +183,7 @@ function remplirEditeur(){
   $('bloc-photo').style.display = t.type==='photo' ? '' : 'none';
   $('bloc-musique').style.display = t.type==='musique' ? '' : 'none';
   $('bloc-film').style.display = t.type==='film' ? '' : 'none';
-  $('f-film').value=t.film||'';
+  
   const rec=$('recadrage');
   if(t.type==='photo' && t.photo){
     rec.style.display='block';
@@ -201,7 +199,7 @@ function placerPhoto(){
   img.style.left=((260-img.naturalWidth*base)/2 + (t.dx||0)*2.6)+'px';
   img.style.top=((260-img.naturalHeight*base)/2 + (t.dy||0)*2.6)+'px';
 }
-['titre','date','texte','film'].forEach(champ=>{
+['titre','date','texte'].forEach(champ=>{
   $('f-'+champ).addEventListener('input',e=>{ tuiles[sel][champ]=e.target.value; rendreSansEditeur(); });
 });
 function rendreSansEditeur(){
@@ -310,6 +308,49 @@ $('chercher').onclick = async () => {
     });
   }catch(e){
     zone.innerHTML = '<p class="aide">La recherche a échoué, vérifiez la connexion ou écrivez le titre et l\'artiste à la main.</p>';
+  }
+};
+// --- Recherche film : API publique iTunes, directe, sans configuration ---
+function chercherFilm(requete){
+  return new Promise((resolve, reject) => {
+    const cb = 'itunesCb' + Date.now();
+    window[cb] = donnees => { delete window[cb]; script.remove(); resolve(donnees.results || []); };
+    const script = document.createElement('script');
+    script.src = 'https://itunes.apple.com/search?entity=movie&country=FR&limit=8&callback=' + cb
+      + '&term=' + encodeURIComponent(requete);
+    script.onerror = () => { delete window[cb]; reject(new Error('reseau')); };
+    document.body.appendChild(script);
+  });
+}
+$('chercher-film').onclick = async () => {
+  const requete = $('f-recherche-film').value.trim();
+  const zone = $('resultats-film');
+  if(!requete) return;
+  zone.innerHTML = '<p class="aide">Recherche en cours...</p>';
+  try{
+    const films = await chercherFilm(requete);
+    if(!films.length){ zone.innerHTML = '<p class="aide">Aucun résultat, vérifiez l\'orthographe du titre.</p>'; return; }
+    zone.innerHTML = '';
+    films.forEach(f => {
+      const annee = f.releaseDate ? f.releaseDate.slice(0,4) : '';
+      const ligne = document.createElement('div');
+      ligne.style.cssText = 'display:flex;gap:10px;align-items:center;margin:8px 0;background:#fffaf0;border:1px solid #c8ab7d;border-radius:8px;padding:8px';
+      ligne.innerHTML = (f.artworkUrl100 ? '<img src="'+f.artworkUrl100+'" width="36" height="54" style="border-radius:4px">' : '')
+        + '<div style="flex:1"><strong>'+f.trackName+'</strong><br><span class="aide">'+annee+(f.artistName ? ' — '+f.artistName : '')+'</span></div>';
+      const valider = document.createElement('button');
+      valider.className = 'action'; valider.textContent = 'Valider';
+      valider.onclick = () => {
+        tuiles[sel].titre = f.trackName;
+        tuiles[sel].date = annee;
+        tuiles[sel].texte = '';
+        zone.innerHTML = '<p class="aide">Film validé, il est sur la tuile.</p>';
+        rendre();
+      };
+      ligne.appendChild(valider);
+      zone.appendChild(ligne);
+    });
+  }catch(e){
+    zone.innerHTML = '<p class="aide">La recherche a échoué, vérifiez la connexion ou écrivez le nom et l\'année à la main.</p>';
   }
 };
 rendre();
