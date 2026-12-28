@@ -261,32 +261,31 @@ $('exporter').onclick=()=>{
   a.href=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));
   a.download='notre-histoire.svg'; a.click();
 };
-// --- Recherche Spotify via le backend Ghosty ---
-function backend(){
-  return {
-    url: localStorage.getItem('moulinBackend') || localStorage.getItem('ghostyBackend') || '',
-    token: localStorage.getItem('moulinToken') || localStorage.getItem('ghostyToken') || ''
-  };
-}
+// --- Recherche musique : API publique Deezer, directe, sans configuration ---
 let lecteur = null;
+function chercherDeezer(requete){
+  return new Promise((resolve, reject) => {
+    const cb = 'deezerCb' + Date.now();
+    window[cb] = donnees => { delete window[cb]; script.remove(); resolve(donnees.data || []); };
+    const script = document.createElement('script');
+    script.src = 'https://api.deezer.com/search?limit=6&output=jsonp&callback=' + cb
+      + '&q=' + encodeURIComponent(requete);
+    script.onerror = () => { delete window[cb]; reject(new Error('reseau')); };
+    document.body.appendChild(script);
+  });
+}
 $('chercher').onclick = async () => {
   const requete = $('f-recherche').value.trim();
   const zone = $('resultats');
   if(!requete) return;
-  const b = backend();
-  if(!b.url || !b.token){
-    zone.innerHTML = '<p class="aide">Recherche non configurée sur cet appareil : collez le lien Spotify ci-dessous.</p>';
-    return;
-  }
   zone.innerHTML = '<p class="aide">Recherche en cours...</p>';
   try{
-    const rep = await fetch(b.url, {method:'POST', headers:{'Content-Type':'text/plain'},
-      body: JSON.stringify({type:'deezer_recherche', requete:requete, token:b.token})});
-    const donnees = await rep.json();
-    const liste = donnees.resultats || [];
-    if(!liste.length){ zone.innerHTML = '<p class="aide">Aucun résultat, essayez avec le nom de l\'artiste.</p>'; return; }
+    const pistes = await chercherDeezer(requete);
+    if(!pistes.length){ zone.innerHTML = '<p class="aide">Aucun résultat, essayez avec le nom de l\'artiste.</p>'; return; }
     zone.innerHTML = '';
-    liste.forEach(r => {
+    pistes.forEach(piste => {
+      const r = { titre:piste.title, artiste:piste.artist ? piste.artist.name : '',
+        pochette:piste.album ? piste.album.cover_small : '', extrait:piste.preview || '' };
       const ligne = document.createElement('div');
       ligne.style.cssText = 'display:flex;gap:10px;align-items:center;margin:8px 0;background:#fffaf0;border:1px solid #c8ab7d;border-radius:8px;padding:8px';
       ligne.innerHTML = (r.pochette ? '<img src="'+r.pochette+'" width="44" height="44" style="border-radius:4px">' : '')
@@ -294,10 +293,7 @@ $('chercher').onclick = async () => {
       if(r.extrait){
         const ecouter = document.createElement('button');
         ecouter.className = 'action secondaire'; ecouter.textContent = '▶ Extrait';
-        ecouter.onclick = () => {
-          if(lecteur){ lecteur.pause(); }
-          lecteur = new Audio(r.extrait); lecteur.play();
-        };
+        ecouter.onclick = () => { if(lecteur) lecteur.pause(); lecteur = new Audio(r.extrait); lecteur.play(); };
         ligne.appendChild(ecouter);
       }
       const valider = document.createElement('button');
@@ -313,7 +309,7 @@ $('chercher').onclick = async () => {
       zone.appendChild(ligne);
     });
   }catch(e){
-    zone.innerHTML = '<p class="aide">La recherche a échoué, collez le lien Spotify ci-dessous.</p>';
+    zone.innerHTML = '<p class="aide">La recherche a échoué, vérifiez la connexion ou écrivez le titre et l\'artiste à la main.</p>';
   }
 };
 rendre();
