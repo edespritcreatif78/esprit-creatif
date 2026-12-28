@@ -83,7 +83,7 @@
       <div id="resultats"></div>
       <label>Ou collez le lien Spotify du morceau</label>
       <input type="text" id="f-spotify" placeholder="https://open.spotify.com/track/...">
-      <p class="aide">Écoutez l'extrait, validez le bon morceau, le code Spotify sera gravé sur la tuile.</p>
+      <p class="aide">Écoutez l'extrait, validez le bon morceau : un QR code vers la musique sera gravé. Si vous collez un lien Spotify, c'est le code Spotify en barres qui sera gravé.</p>
     </div>
     <div id="bloc-film" style="display:none">
       <label>Lien du film <span class="aide">(bande-annonce, fiche...)</span></label>
@@ -150,13 +150,14 @@ function rendre(){
       if(t.date) html += '<div class="date">'+t.date+'</div>';
       if(t.texte) html += '<div class="texte">'+t.texte+'</div>';
       if(t.type==='musique' && codeSpotify(t.spotify)) html += '<img class="code" src="'+codeSpotify(t.spotify)+'">';
+      if(t.type==='musique' && !codeSpotify(t.spotify) && t.lienMusique) html += '<div class="qr" id="qr'+i+'"></div>';
       if(t.type==='film' && t.film) html += '<div class="qr" id="qr'+i+'"></div>';
       d.innerHTML = html;
     }
     d.onclick = ()=>{ sel=i; rendre(); };
     frise.appendChild(d);
-    if(t.type==='film' && t.film && window.QRCode){
-      new QRCode(document.getElementById('qr'+i), {text:t.film, width:64, height:64});
+    if(((t.type==='film' && t.film) || (t.type==='musique' && t.lienMusique && !codeSpotify(t.spotify))) && window.QRCode){
+      new QRCode(document.getElementById('qr'+i), {text:t.film || t.lienMusique, width:64, height:64});
     }
   });
   const plus = document.createElement('button');
@@ -270,7 +271,7 @@ $('chercher').onclick = async () => {
   zone.innerHTML = '<p class="aide">Recherche en cours...</p>';
   try{
     const rep = await fetch(b.url, {method:'POST', headers:{'Content-Type':'text/plain'},
-      body: JSON.stringify({type:'spotify_recherche', requete:requete, token:b.token})});
+      body: JSON.stringify({type:'deezer_recherche', requete:requete, token:b.token})});
     const donnees = await rep.json();
     const liste = donnees.resultats || [];
     if(!liste.length){ zone.innerHTML = '<p class="aide">Aucun résultat, essayez avec le nom de l\'artiste.</p>'; return; }
@@ -293,9 +294,10 @@ $('chercher').onclick = async () => {
       valider.className = 'action'; valider.textContent = 'Valider';
       valider.onclick = () => {
         if(lecteur) lecteur.pause();
-        tuiles[sel].spotify = 'https://open.spotify.com/track/' + r.id;
+        tuiles[sel].spotify = '';
+        tuiles[sel].lienMusique = 'https://open.spotify.com/search/' + encodeURIComponent(r.titre + ' ' + r.artiste);
         tuiles[sel].texte = tuiles[sel].texte || (r.titre + ' — ' + r.artiste);
-        zone.innerHTML = '<p class="aide">Morceau validé, le code Spotify est sur la tuile.</p>';
+        zone.innerHTML = '<p class="aide">Morceau validé, le QR code est sur la tuile.</p>';
         rendre();
       };
       ligne.appendChild(valider);
