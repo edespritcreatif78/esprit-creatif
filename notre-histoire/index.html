@@ -77,9 +77,13 @@
       <p class="aide">Glissez la photo pour la recadrer dans la tuile.</p>
     </div>
     <div id="bloc-musique" style="display:none">
-      <label>Lien Spotify du morceau</label>
+      <label>Chercher votre musique</label>
+      <input type="text" id="f-recherche" placeholder="Titre et artiste, ex. Perfect Ed Sheeran">
+      <div class="boutons"><button class="action" id="chercher">Chercher</button></div>
+      <div id="resultats"></div>
+      <label>Ou collez le lien Spotify du morceau</label>
       <input type="text" id="f-spotify" placeholder="https://open.spotify.com/track/...">
-      <p class="aide">Le code Spotify sera gravé : on le scanne dans l'appli Spotify pour écouter votre musique.</p>
+      <p class="aide">Écoutez l'extrait, validez le bon morceau, le code Spotify sera gravé sur la tuile.</p>
     </div>
     <div id="bloc-film" style="display:none">
       <label>Lien du film <span class="aide">(bande-annonce, fiche...)</span></label>
@@ -245,6 +249,61 @@ $('exporter').onclick=()=>{
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));
   a.download='notre-histoire.svg'; a.click();
+};
+// --- Recherche Spotify via le backend Ghosty ---
+function backend(){
+  return {
+    url: localStorage.getItem('moulinBackend') || localStorage.getItem('ghostyBackend') || '',
+    token: localStorage.getItem('moulinToken') || localStorage.getItem('ghostyToken') || ''
+  };
+}
+let lecteur = null;
+$('chercher').onclick = async () => {
+  const requete = $('f-recherche').value.trim();
+  const zone = $('resultats');
+  if(!requete) return;
+  const b = backend();
+  if(!b.url || !b.token){
+    zone.innerHTML = '<p class="aide">Recherche non configurée sur cet appareil : collez le lien Spotify ci-dessous.</p>';
+    return;
+  }
+  zone.innerHTML = '<p class="aide">Recherche en cours...</p>';
+  try{
+    const rep = await fetch(b.url, {method:'POST', headers:{'Content-Type':'text/plain'},
+      body: JSON.stringify({type:'spotify_recherche', requete:requete, token:b.token})});
+    const donnees = await rep.json();
+    const liste = donnees.resultats || [];
+    if(!liste.length){ zone.innerHTML = '<p class="aide">Aucun résultat, essayez avec le nom de l\'artiste.</p>'; return; }
+    zone.innerHTML = '';
+    liste.forEach(r => {
+      const ligne = document.createElement('div');
+      ligne.style.cssText = 'display:flex;gap:10px;align-items:center;margin:8px 0;background:#fffaf0;border:1px solid #c8ab7d;border-radius:8px;padding:8px';
+      ligne.innerHTML = (r.pochette ? '<img src="'+r.pochette+'" width="44" height="44" style="border-radius:4px">' : '')
+        + '<div style="flex:1"><strong>'+r.titre+'</strong><br><span class="aide">'+r.artiste+'</span></div>';
+      if(r.extrait){
+        const ecouter = document.createElement('button');
+        ecouter.className = 'action secondaire'; ecouter.textContent = '▶ Extrait';
+        ecouter.onclick = () => {
+          if(lecteur){ lecteur.pause(); }
+          lecteur = new Audio(r.extrait); lecteur.play();
+        };
+        ligne.appendChild(ecouter);
+      }
+      const valider = document.createElement('button');
+      valider.className = 'action'; valider.textContent = 'Valider';
+      valider.onclick = () => {
+        if(lecteur) lecteur.pause();
+        tuiles[sel].spotify = 'https://open.spotify.com/track/' + r.id;
+        tuiles[sel].texte = tuiles[sel].texte || (r.titre + ' — ' + r.artiste);
+        zone.innerHTML = '<p class="aide">Morceau validé, le code Spotify est sur la tuile.</p>';
+        rendre();
+      };
+      ligne.appendChild(valider);
+      zone.appendChild(ligne);
+    });
+  }catch(e){
+    zone.innerHTML = '<p class="aide">La recherche a échoué, collez le lien Spotify ci-dessous.</p>';
+  }
 };
 rendre();
 </script>
