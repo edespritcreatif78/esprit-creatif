@@ -103,6 +103,7 @@
 </main>
 <script>
 const ICONES = {
+  accroche:'<path d="M24 40 C10 30 8 18 15 13 C20 10 24 14 24 18 C24 14 28 10 33 13 C40 18 38 30 24 40 Z"/><path d="M14 44 C20 41 28 41 34 44"/>',
   rencontre:'<circle cx="17" cy="24" r="9"/><circle cx="31" cy="24" r="9"/>',
   baiser:'<path d="M24 40 C10 30 8 18 15 13 C20 10 24 14 24 18 C24 14 28 10 33 13 C40 18 38 30 24 40 Z"/>',
   emmenagement:'<path d="M10 24 L24 11 L38 24"/><path d="M15 21 V38 H33 V21"/><path d="M21 38 V29 H27 V38"/>',
@@ -118,16 +119,14 @@ const ICONES = {
   libre:'<path d="M24 8 L29 19 L41 20 L32 28 L35 40 L24 33 L13 40 L16 28 L7 20 L19 19 Z"/>'
 };
 const TYPES = [
+  ['accroche','Accroche'],
   ['rencontre','La rencontre'],['baiser','Premier baiser'],['emmenagement','Emménagement'],
   ['mariage','Mariage'],['bebe','Bébé'],['voyage','Voyage'],['animal','Animal'],
   ['musique','Notre musique'],['film','Notre film'],['phrase','Phrase culte'],
   ['lieu','Notre lieu'],['photo','Photo'],['libre','Libre']
 ];
 let tuiles = [
-  {type:'rencontre',titre:'La rencontre',date:'',texte:''},
-  {type:'baiser',titre:'Premier baiser',date:'',texte:''},
-  {type:'mariage',titre:'Le mariage',date:'',texte:''},
-  {type:'musique',titre:'Notre musique',date:'',texte:'',spotify:''}
+  {type:'accroche',titre:'Notre Histoire',date:'',texte:''}
 ];
 let sel = 0;
 const $ = id => document.getElementById(id);
@@ -189,6 +188,7 @@ function remplirEditeur(){
     zone.appendChild(b);
   });
   $('f-titre').value=t.titre||''; $('f-date').value=t.date||''; $('f-texte').value=t.texte||'';
+  $('f-texte').placeholder = t.type==='accroche' ? 'Les prénoms, ex. Emma & Lucas' : 'Le lieu, un mot doux...';
   $('bloc-photo').style.display = t.type==='photo' ? '' : 'none';
   $('bloc-musique').style.display = t.type==='musique' ? '' : 'none';
   $('bloc-film').style.display = t.type==='film' ? '' : 'none';
