@@ -41,7 +41,7 @@
   .pellicule i{width:12px;height:16px;background:#f3ead9;border-radius:2px;display:block}
   .champs{flex:1;min-width:0}
   .champs label{display:block;text-align:center;font-size:14px;font-weight:600;color:#5d4a33;margin:4px 0 6px}
-  .champs input[type=text]{width:100%;padding:11px 13px;border:1px solid #ddd2bd;border-radius:7px;
+  .champs input[type=text],.champs textarea{width:100%;font-family:inherit;resize:vertical;padding:11px 13px;border:1px solid #ddd2bd;border-radius:7px;
     background:#fff;font-family:inherit;font-size:16px;margin-bottom:12px}
   .actions{display:flex;flex-direction:column;gap:8px;flex:none}
   .actions button{width:38px;height:38px;border:1px solid #e3d5ba;background:#fffdf8;border-radius:7px;
@@ -159,7 +159,7 @@ const TYPES = [
   ['animal','animal','',[['titre','Nom',''],['texte','Texte libre','']]],
   ['lieu','notre lieu','Notre lieu',[['titre','Titre de la tuile',''],['date','date',''],['texte','lieu','']]],
   ['photo','photo','',[['titre','Titre de la tuile',''],['texte','petit texte','']]],
-  ['libre','libre','',[['titre','Titre de la tuile',''],['date','date',''],['texte','petit texte','']]]
+  ['libre','libre','',[['titre','Titre',''],['texte','Zone de texte','']]]
 ];
 const VARIANTES = {
   enfant:[['enfant_tetine','Tétine'],['enfant_body','Body'],['enfant_bavoir','Bavoir'],['enfant_biberon','Biberon'],['enfant_hochet','Hochet'],['enfant_chaussons','Chaussons']],
@@ -235,7 +235,9 @@ function rendre(){
     }
     TYPE[t.type][3].forEach(([cle, libelle, exemple]) => {
       const lab = document.createElement('label'); lab.textContent = libelle; champs.appendChild(lab);
-      const inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = 50;
+      const inp = document.createElement(t.type === 'libre' && cle === 'texte' ? 'textarea' : 'input');
+      if(inp.tagName === 'TEXTAREA'){ inp.rows = 3; inp.maxLength = 140; }
+      else { inp.type = 'text'; inp.maxLength = 50; }
       inp.value = t[cle] || ''; inp.placeholder = exemple || '';
       inp.addEventListener('input', () => { t[cle] = inp.value; apercu.innerHTML = htmlTuile(t); });
       champs.appendChild(inp);
@@ -316,7 +318,7 @@ function svgTuile(t){
     });
     if(t.date){ svg += '<text x="50" y="' + (yTexte + 3) + '" text-anchor="middle" font-family="Georgia" font-size="6" letter-spacing="2" fill="#000">' + echapper(t.date) + '</text>'; yTexte += 10; }
     if(t.texte){
-      decouper(t.texte, largeurUtile, 6).slice(0, 2).forEach(ligne => {
+      decouper(t.texte, largeurUtile, t.type === 'libre' ? 5.4 : 6).slice(0, t.type === 'libre' ? 4 : 2).forEach(ligne => {
         svg += '<text x="50" y="' + (yTexte + 3) + '" text-anchor="middle" font-family="Georgia" font-style="italic" font-size="6" fill="#000">' + echapper(ligne) + '</text>';
         yTexte += 7.5;
       });
