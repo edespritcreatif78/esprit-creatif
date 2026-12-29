@@ -251,10 +251,10 @@ function htmlTuile(t){
   const lt = (t.titre||'').length;
   const taille = lt <= 14 ? 21 : lt <= 22 ? 18.5 : lt <= 34 ? 16 : 14;
   html += '<div class="titre" style="font-size:'+taille+'px;margin:0 0 4px">'+echapper(t.titre)+'</div>';
-  html += '<img class="icone" src="'+iconeChoix(t)+'" alt="">';
+  html += '<img class="icone"' + (t.type==='musique' ? ' style="width:50px;height:50px"' : '') + ' src="'+iconeChoix(t)+'" alt="">';
   if(t.date) html += '<div class="date">'+echapper(t.date)+'</div>';
   if(t.texte) html += '<div class="texte">'+echapper(t.texte)+'</div>';
-  if(t.type==='musique') html += '<div style="width:86%;margin-top:8px">'
+  if(t.type==='musique') html += '<div style="width:86%;margin-top:17px">'
     + '<div style="height:4px;background:#c8ab7d;border-radius:2px;position:relative">'
     + '<div style="position:absolute;left:0;top:0;height:4px;width:38%;background:#5d3f22;border-radius:2px"></div>'
     + '<div style="position:absolute;left:38%;top:-4px;width:11px;height:11px;border-radius:50%;background:#5d3f22;transform:translateX(-5px)"></div></div>'
