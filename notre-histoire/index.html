@@ -47,10 +47,12 @@
   .assemble{position:relative;margin:0 auto}
   .assemble .mini{position:absolute;width:190px;height:190px;transform-origin:top left;
     filter:drop-shadow(3px 5px 6px rgba(80,55,25,.35))}
-  .anneau{position:absolute;width:19px;height:19px;border-radius:50%;z-index:8;pointer-events:none;
-    border:3.5px solid #b9bcc2;
-    background:radial-gradient(circle at 32% 30%,rgba(255,255,255,.95),rgba(255,255,255,0) 45%);
-    box-shadow:0 2px 3px rgba(60,45,25,.45),inset 0 1px 2px rgba(255,255,255,.9),inset 0 -2px 3px rgba(90,95,105,.7)}
+  .barre{position:absolute;width:11px;border-radius:6px;z-index:8;pointer-events:none;
+    background:linear-gradient(90deg,#8f939c,#e8eaee 35%,#f7f8fa 50%,#c3c7ce 70%,#878c95);
+    box-shadow:0 2px 3px rgba(60,45,25,.45),inset 0 0 2px rgba(70,75,85,.6)}
+  .barre::before,.barre::after{content:'';position:absolute;left:50%;width:5px;height:5px;border-radius:50%;
+    transform:translateX(-50%);background:radial-gradient(circle at 35% 30%,#fff,#9aa0a9 70%);box-shadow:0 1px 1px rgba(60,45,25,.5)}
+  .barre::before{top:3px}.barre::after{bottom:3px}
   .trou{position:absolute;width:8px;height:8px;border:1.6px solid rgba(90,60,30,.75);border-radius:50%;background:rgba(255,250,238,.55);z-index:5;pointer-events:none}
   .pellicule{position:absolute;top:0;bottom:0;width:24px;background:#3a2a18;display:flex;flex-direction:column;justify-content:space-evenly;align-items:center}
   .pellicule.gauche{left:0}.pellicule.droite{right:0}
@@ -452,12 +454,14 @@ function renduAssemble(){
       + '<div class="tuile' + (t.type === 'film' ? ' film' : '') + '">' + htmlTuile(t) + '</div></div>';
   });
   const trou = 4 * T / 100; // centre du trou a 4 mm, a l'echelle
-  function anneau(x, y){ html += '<i class="anneau" style="left:' + (x - 13) + 'px;top:' + (y - 13) + 'px"></i>'; }
+  function barre(x, y, hauteur){ html += '<i class="barre" style="left:' + (x - 5.5) + 'px;top:' + y + 'px;height:' + hauteur + 'px"></i>'; }
   tuiles.forEach((t, i) => {
     const c = i % cols, r = Math.floor(i / cols);
     const x = c * (T + ESP), y = r * (T + ESP);
-    if(c < cols - 1 && i + 1 < n){ anneau(x + T + ESP / 2, y + trou); anneau(x + T + ESP / 2, y + T - trou); }
-    if(r < rows - 1 && i + cols < n){ anneau(x + trou, y + T + ESP / 2); anneau(x + T - trou, y + T + ESP / 2); }
+    if(r < rows - 1 && i + cols < n){
+      barre(x + trou, y + T - trou, ESP + 2 * trou);
+      barre(x + T - trou, y + T - trou, ESP + 2 * trou);
+    }
   });
   mur.innerHTML = html + '</div>';
 }
