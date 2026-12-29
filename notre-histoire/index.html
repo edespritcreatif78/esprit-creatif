@@ -446,7 +446,7 @@ function svgTuile(t){
       svg += '<image href="' + t.photo + '" x="19" y="29" width="62" height="42" preserveAspectRatio="xMidYMid slice"/>';
     else
       svg += '<image href="' + iconeChoix(t) + '" x="31" y="31" width="38" height="38" preserveAspectRatio="xMidYMid meet"/>';
-    const largeurUtile = t.type === 'film' ? 66 : 88;
+    const largeurUtile = t.type === 'film' ? 58 : 79;
     let tailleTitre = 10.5, lignesTitre = decouper(t.titre || '', largeurUtile, tailleTitre);
     while(lignesTitre.length > 2 && tailleTitre > 4.6){
       tailleTitre -= 0.6;
