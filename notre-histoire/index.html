@@ -37,6 +37,7 @@
   .tuile .date{font-family:'adelia',cursive;font-size:15.5px;line-height:1.1;color:#7a5a33;margin-top:4px}
   .tuile .texte{font-family:'adelia',cursive;font-size:15.5px;line-height:1.1;color:#6b4a2b;margin-top:3px;word-break:break-word}
   .tuile img.photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .trou{position:absolute;width:8px;height:8px;border:1.6px solid rgba(90,60,30,.75);border-radius:50%;background:rgba(255,250,238,.55);z-index:5;pointer-events:none}
   .pellicule{position:absolute;top:0;bottom:0;width:24px;background:#3a2a18;display:flex;flex-direction:column;justify-content:space-evenly;align-items:center}
   .pellicule.gauche{left:0}.pellicule.droite{right:0}
   .pellicule i{width:12px;height:16px;background:#f3ead9;border-radius:2px;display:block}
@@ -230,10 +231,12 @@ let tuiles = [{type:'accroche',titre:'Notre Histoire',date:'',texte:'',icone:'ac
 const $ = id => document.getElementById(id);
 function echapper(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
+const TROUS = '<i class="trou" style="left:3.6px;top:3.6px"></i><i class="trou" style="right:3.6px;top:3.6px"></i>'
+  + '<i class="trou" style="left:3.6px;bottom:3.6px"></i><i class="trou" style="right:3.6px;bottom:3.6px"></i>';
 function htmlTuile(t){
   if(t.type==='photo' && t.photo)
-    return '<img class="photo" src="'+t.photo+'" style="transform:scale('+(t.zoom||1)+') translate('+(t.dx||0)+'%,'+(t.dy||0)+'%)">';
-  let html = '';
+    return '<img class="photo" src="'+t.photo+'" style="transform:scale('+(t.zoom||1)+') translate('+(t.dx||0)+'%,'+(t.dy||0)+'%)">' + TROUS;
+  let html = TROUS;
   if(t.type==='film'){
     const trous = '<i></i>'.repeat(6);
     html += '<div class="pellicule gauche">'+trous+'</div><div class="pellicule droite">'+trous+'</div>';
@@ -242,7 +245,7 @@ function htmlTuile(t){
   if(t.type === 'accroche'){
     const tailleTitre = Math.max(13, Math.min(22, 252 / Math.max(8, (t.titre||'').length)));
     const taillePrenoms = Math.max(12, Math.min(19, 242 / Math.max(8, (t.texte||'').length)));
-    return '<div class="titre" style="white-space:nowrap;font-size:'+tailleTitre+'px;margin:0 0 8px">'+echapper(t.titre)+'</div>'
+    return TROUS + '<div class="titre" style="white-space:nowrap;font-size:'+tailleTitre+'px;margin:0 0 8px">'+echapper(t.titre)+'</div>'
       + '<img class="icone" style="width:84px;height:84px" src="'+iconeChoix(t)+'" alt="">'
       + (t.texte ? '<div class="texte" style="white-space:nowrap;font-size:'+taillePrenoms+'px;margin-top:8px">'+echapper(t.texte)+'</div>' : '');
   }
@@ -361,6 +364,9 @@ function svgTuile(t){
   let svg = '<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="100mm" viewBox="0 0 100 100">'
     + '<style>@font-face{font-family:adelia;src:url(' + POLICE_ADELIA + ') format("opentype")} text{font-family:adelia}</style>';
   svg += '<rect x="0.5" y="0.5" width="99" height="99" fill="none" stroke="#ff0000" stroke-width="0.3"/>';
+  [[4,4],[96,4],[4,96],[96,96]].forEach(([cx,cy]) => {
+    svg += '<circle cx="' + cx + '" cy="' + cy + '" r="2" fill="none" stroke="#ff0000" stroke-width="0.3"/>';
+  });
   if(t.type === 'photo' && t.photo){
     svg += '<image href="' + t.photo + '" x="0" y="0" width="100" height="100" preserveAspectRatio="xMidYMid slice"/>';
     if(t.titre) svg += '<text x="50" y="90" text-anchor="middle" font-family="adelia" font-size="7" fill="#000">' + echapper(t.titre) + '</text>';
