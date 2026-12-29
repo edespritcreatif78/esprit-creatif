@@ -34,8 +34,8 @@
   .tuile img.icone{width:62px;height:62px;object-fit:contain;flex:none}
   .tuile .titre{font-family:'adelia',cursive;font-size:20px;font-weight:600;margin-top:6px;color:#4a3018;word-break:break-word;line-height:1.18}
   .tuile.film{padding-left:36px;padding-right:36px}
-  .tuile .date{font-family:'adelia',cursive;font-size:15.5px;line-height:1.1;color:#7a5a33;margin-top:4px}
-  .tuile .texte{font-family:'adelia',cursive;font-size:15.5px;line-height:1.1;color:#6b4a2b;margin-top:3px;word-break:break-word}
+  .tuile .date{font-family:'adelia',cursive;font-size:15.5px;line-height:1.45;color:#7a5a33;margin-top:5px}
+  .tuile .texte{font-family:'adelia',cursive;font-size:15.5px;line-height:1.45;color:#6b4a2b;margin-top:1px;word-break:break-word}
   .tuile img.photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
   #colonnes{display:flex;gap:22px;align-items:flex-start}
   #cartes{flex:1;min-width:0}
@@ -304,7 +304,7 @@ function htmlTuile(t){
   const taille = lt <= 14 ? 21 : lt <= 22 ? 18.5 : lt <= 34 ? 16 : 14;
   html += '<div class="titre" style="font-size:'+taille+'px;margin:0 0 4px">'+echapper(t.titre)+'</div>';
   if(t.type === 'grossesse' && t.photo)
-    html += '<img src="'+t.photo+'" style="width:122px;height:82px;object-fit:cover;border-radius:10px;border:2px solid rgba(120,85,40,.45)">';
+    html += '<img src="'+t.photo+'" style="width:116px;height:74px;object-fit:cover;border-radius:10px;border:2px solid rgba(120,85,40,.45)">';
   else
     html += '<img class="icone"' + (t.type==='musique' ? ' style="width:50px;height:50px"' : '') + ' src="'+iconeChoix(t)+'" alt="">';
   if(t.date) html += '<div class="date">'+echapper(t.date)+'</div>';
