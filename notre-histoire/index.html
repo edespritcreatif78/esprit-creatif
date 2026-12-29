@@ -458,7 +458,7 @@ function svgTuile(t){
       yTexte += tailleTitre * 1.25;
     });
     yTexte = Math.max(yTexte, 76);
-    if(t.date){ const tailleDate = Math.max(4.6, Math.min(6, 145 / Math.max(10, t.date.length)));
+    if(t.date){ const tailleDate = Math.max(4.6, Math.min(5.6, 118 / Math.max(10, t.date.length)));
       svg += '<text x="50" y="' + (yTexte + 3) + '" text-anchor="middle" font-family="adelia" font-size="' + tailleDate + '" fill="#000">' + echapper(t.date) + '</text>'; yTexte += 12; }
     if(t.texte){
       decouper(t.texte, largeurUtile, t.type === 'libre' ? 5.4 : 6).slice(0, t.type === 'libre' ? 4 : 2).forEach(ligne => {
