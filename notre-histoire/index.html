@@ -4,51 +4,65 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Notre Histoire — Esprit Créatif</title>
-<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <style>
   *{box-sizing:border-box}
-  body{margin:0;font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:linear-gradient(135deg,#8B6F47 0%,#A0826D 100%);color:#333;min-height:100vh}
-  header{background:linear-gradient(135deg,#8B6F47 0%,#A0826D 100%);color:#fff;padding:12px 20px;display:flex;align-items:center;justify-content:center;gap:15px;box-shadow:0 4px 12px rgba(0,0,0,.25);position:relative}
+  body{margin:0;font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f6f0e6;color:#333;min-height:100vh}
+  header{background:linear-gradient(135deg,#8B6F47 0%,#A0826D 100%);color:#fff;padding:12px 20px;display:flex;align-items:center;justify-content:center;gap:15px;box-shadow:0 4px 12px rgba(0,0,0,.18);position:relative}
   header a{color:#fff;text-decoration:none;font-size:14px;position:absolute;left:18px}
   header h1{margin:0;font-size:1.7em;font-weight:800;letter-spacing:1px;line-height:1.1}
   header p{margin:2px 0 0;font-size:.9em;opacity:.9;font-weight:300}
   header img{width:50px;height:50px;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(0,0,0,.2))}
-  main{display:flex;flex-direction:row-reverse;flex-wrap:wrap;gap:20px;padding:20px;max-width:1280px;margin:0 auto;align-items:flex-start}
-  section{background:#fff;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.15);padding:20px;flex:1 1 420px;min-width:320px}
-  #editeur{flex:0 1 380px;background:#fdf9f3;border:1px solid #e5d9c3;border-radius:10px}
-  h2{font-size:17px;font-weight:600;color:#8B6F47;padding-bottom:8px;border-bottom:2px solid #8B6F47;margin:0 0 18px}
-  .frise{display:flex;flex-direction:column;align-items:center;gap:14px;max-height:72vh;overflow-y:auto;padding:10px 4px;scrollbar-width:thin}
-  .tuile{width:min(320px,92%);aspect-ratio:1;flex:none;border-radius:8px;position:relative;cursor:pointer;
-    background:linear-gradient(100deg,#e8cf9f,#dfc08a 40%,#eacf9c 70%,#dcbd84);
-    box-shadow:0 2px 6px rgba(80,55,20,.35), inset 0 0 0 2px rgba(120,85,40,.35);
-    display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:10px;overflow:hidden}
-  .tuile.sel{outline:3px solid #b5793a}
-  .tuile svg.icone{width:76px;height:76px;stroke:#5d3f22;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-  .tuile .titre{font-size:22px;margin-top:6px;color:#4a3018}
-  .tuile .date{font-size:16px;letter-spacing:2px;color:#7a5a33;margin-top:2px}
-  .tuile .texte{font-size:16px;font-style:italic;color:#6b4a2b;margin-top:3px}
+  main{display:flex;gap:22px;padding:24px;max-width:1180px;margin:0 auto;align-items:flex-start}
+  section{background:#fffdf8;border:1px solid #e8dcc6;border-radius:14px;box-shadow:0 2px 10px rgba(120,90,50,.10);padding:22px}
+  #ajout{flex:0 0 300px;position:sticky;top:18px}
+  #apercu{flex:1;min-width:0}
+  h2{font-size:19px;font-weight:600;text-align:center;margin:0 0 6px;color:#3d2c1c}
+  .sous{text-align:center;color:#8a7a63;font-size:14px;margin:0 0 18px;line-height:1.45}
+  .type-btn{display:block;width:100%;text-align:left;background:#fbf7ee;border:1px solid #e3d5ba;border-radius:8px;
+    padding:13px 16px;margin:0 0 10px;font-family:inherit;font-size:16px;color:#3d2c1c;cursor:pointer}
+  .type-btn:hover{background:#f3e8d2}
+  .type-btn b{color:#8B6F47;margin-right:8px}
+  #zip{background:#fbf7ee;border:1px solid #e3d5ba;border-radius:8px;padding:11px 16px;font-family:inherit;
+    font-size:15px;cursor:pointer;color:#3d2c1c;margin-bottom:18px}
+  #zip:hover{background:#f3e8d2}
+  .carte{display:flex;gap:20px;background:#fdfaf2;border:1px solid #e8dcc6;border-radius:12px;padding:18px;margin-bottom:18px}
+  .tuile{width:190px;height:190px;flex:none;border-radius:8px;position:relative;overflow:hidden;
+    background:linear-gradient(100deg,#e9d6ae,#e0c48f 45%,#e9d6ae 75%,#ddbd84);
+    box-shadow:inset 0 0 0 2px rgba(120,85,40,.30);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:10px}
+  .tuile svg.icone{width:58px;height:58px;stroke:#5d3f22;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+  .tuile .titre{font-size:18px;font-weight:600;margin-top:6px;color:#4a3018;word-break:break-word}
+  .tuile .date{font-size:14px;letter-spacing:1px;color:#7a5a33;margin-top:4px}
+  .tuile .texte{font-size:14px;font-style:italic;color:#6b4a2b;margin-top:3px;word-break:break-word}
   .tuile img.photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-  .tuile img.code{width:118px;margin-top:8px;border-radius:4px}
-  .tuile .qr{margin-top:6px;background:#fff;padding:4px;border-radius:4px}
-  .tuile .qr img,.tuile .qr canvas{display:block}
-  .ajout{width:min(320px,92%);height:84px;flex:none;border:2px dashed #b5793a;border-radius:8px;background:transparent;
-    font-size:34px;color:#b5793a;cursor:pointer}
-  label{display:block;font-size:14px;margin:12px 0 4px}
-  input[type=text],select,textarea{width:100%;padding:9px;border:1px solid #c8ab7d;border-radius:6px;background:#fffaf0;font-family:inherit;font-size:15px}
-  .types{display:flex;flex-wrap:wrap;gap:6px}
-  .types button{border:1px solid #c8ab7d;background:#fffaf0;border-radius:16px;padding:6px 12px;cursor:pointer;font-family:inherit}
-  .types button.actif{background:#8B6F47;color:#f7ecd7}
-  .boutons{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
-  button.action{background:#8B6F47;color:#f7ecd7;border:none;border-radius:6px;padding:11px 16px;cursor:pointer;font-family:inherit;font-size:15px}
+  .pellicule{position:absolute;top:0;bottom:0;width:24px;background:#3a2a18;display:flex;flex-direction:column;justify-content:space-evenly;align-items:center}
+  .pellicule.gauche{left:0}.pellicule.droite{right:0}
+  .pellicule i{width:12px;height:16px;background:#f3ead9;border-radius:2px;display:block}
+  .champs{flex:1;min-width:0}
+  .champs label{display:block;text-align:center;font-size:14px;font-weight:600;color:#5d4a33;margin:4px 0 6px}
+  .champs input[type=text]{width:100%;padding:11px 13px;border:1px solid #ddd2bd;border-radius:7px;
+    background:#fff;font-family:inherit;font-size:16px;margin-bottom:12px}
+  .actions{display:flex;flex-direction:column;gap:8px;flex:none}
+  .actions button{width:38px;height:38px;border:1px solid #e3d5ba;background:#fffdf8;border-radius:7px;
+    cursor:pointer;font-size:16px;color:#8a7a63}
+  .actions button:hover:not(:disabled){background:#f3e8d2}
+  .actions button:disabled{opacity:.35;cursor:default}
+  .actions .suppr{color:#b04a3a}
+  .actions .telecharger{color:#3d7a52}
+  button.action{background:#8B6F47;color:#f7ecd7;border:none;border-radius:6px;padding:10px 15px;cursor:pointer;font-family:inherit;font-size:14px}
   button.secondaire{background:#fffaf0;color:#6b4a2b;border:1px solid #b5793a}
   .aide{font-size:13px;color:#7a5a33;font-style:italic}
-  #recadrage{width:260px;height:260px;overflow:hidden;border-radius:8px;position:relative;background:#ddd;touch-action:none;cursor:grab;margin-top:8px;display:none}
-  #recadrage img{position:absolute;user-select:none;-webkit-user-drag:none}
-  input[type=range]{width:260px}
-  .tuile.film{background:linear-gradient(100deg,#e8cf9f,#dfc08a 40%,#eacf9c 70%,#dcbd84)}
-  .pellicule{position:absolute;top:0;bottom:0;width:34px;background:#3a2a18;display:flex;flex-direction:column;justify-content:space-evenly;align-items:center}
-  .pellicule.gauche{left:0}.pellicule.droite{right:0}
-  .pellicule i{width:17px;height:22px;background:#f3ead9;border-radius:2px;display:block}
+  .resultat{display:flex;gap:10px;align-items:center;margin:8px 0;background:#fffaf0;border:1px solid #c8ab7d;border-radius:8px;padding:8px}
+  .recadrage{width:220px;height:220px;overflow:hidden;border-radius:8px;position:relative;background:#ddd;touch-action:none;cursor:grab;margin:8px 0;display:none}
+  .recadrage img{position:absolute;user-select:none;-webkit-user-drag:none}
+  input[type=range]{width:220px}
+  @media (max-width:820px){
+    main{flex-direction:column;padding:14px}
+    #ajout{flex:none;width:100%;position:static}
+    .carte{flex-wrap:wrap}
+    .tuile{width:160px;height:160px}
+    header a{position:static}
+  }
 </style>
 </head>
 <body>
@@ -58,51 +72,17 @@
   <div><h1>Esprit Créatif</h1><p>Personnalisation - Notre Histoire</p></div>
 </header>
 <main>
-  <section>
-    <h2>Vos tuiles <span class="aide">(10 × 10 cm, touchez une tuile pour la modifier)</span></h2>
-    <div class="frise" id="frise"></div>
-    <div class="boutons">
-      <button class="action" id="exporter">Télécharger le fichier laser (SVG)</button>
-    </div>
-    <p class="aide" id="compteur"></p>
+  <section id="ajout">
+    <h2>Ajouter une tuile</h2>
+    <p class="sous">Choisissez un type de tuile, puis remplissez ses champs.</p>
+    <div id="types"></div>
   </section>
-  <section id="editeur">
-    <h2>Tuile sélectionnée</h2>
-    <label>Type de tuile</label>
-    <div class="types" id="types"></div>
-    <label>Titre</label>
-    <input type="text" id="f-titre" maxlength="40">
-    <label>Date</label>
-    <input type="text" id="f-date" maxlength="20" placeholder="14.02.2019">
-    <label>Petit texte</label>
-    <input type="text" id="f-texte" maxlength="50" placeholder="Le lieu, un mot doux...">
-    <div id="bloc-photo" style="display:none">
-      <label>Photo <span class="aide">(imprimée en couleur sur le bois)</span></label>
-      <input type="file" id="f-photo" accept="image/*">
-      <div id="recadrage"><img id="photo-img" alt=""></div>
-      <label>Zoom</label>
-      <input type="range" id="f-zoom" min="1" max="3" step="0.01" value="1">
-      <p class="aide">Glissez la photo pour la recadrer dans la tuile.</p>
-    </div>
-    <div id="bloc-musique" style="display:none">
-      <label>Chercher votre musique</label>
-      <input type="text" id="f-recherche" placeholder="Titre et artiste, ex. Perfect Ed Sheeran">
-      <div class="boutons"><button class="action" id="chercher">Chercher</button></div>
-      <div id="resultats"></div>
-      <p class="aide">Écoutez l'extrait, validez le bon morceau : le titre et l'artiste seront gravés sur la tuile, avec la barre de progression et les boutons de lecture.</p>
-    </div>
-    <div id="bloc-film" style="display:none">
-      <label>Chercher votre film</label>
-      <input type="text" id="f-recherche-film" placeholder="Nom du film, ex. Amélie Poulain">
-      <div class="boutons"><button class="action" id="chercher-film">Chercher</button></div>
-      <div id="resultats-film"></div>
-      <p class="aide">Validez le bon film : le nom et l'année seront gravés sur la tuile.</p>
-    </div>
-    <div class="boutons">
-      <button class="action secondaire" id="gauche">← Déplacer</button>
-      <button class="action secondaire" id="droite">Déplacer →</button>
-      <button class="action secondaire" id="supprimer">Supprimer la tuile</button>
-    </div>
+  <section id="apercu">
+    <h2>Aperçu de votre création</h2>
+    <p class="sous" id="compteur"></p>
+    <button id="zip">Télécharger toutes les tuiles (.zip)</button>
+    <div id="cartes"></div>
+    <p class="aide">Tuiles de 10 × 10 cm, découpe et gravure sur bois clair. Chaque téléchargement est un fichier laser SVG à taille réelle.</p>
   </section>
 </main>
 <script>
@@ -111,8 +91,10 @@ const ICONES = {
   rencontre:'<circle cx="17" cy="24" r="9"/><circle cx="31" cy="24" r="9"/>',
   baiser:'<path d="M24 40 C10 30 8 18 15 13 C20 10 24 14 24 18 C24 14 28 10 33 13 C40 18 38 30 24 40 Z"/>',
   emmenagement:'<path d="M10 24 L24 11 L38 24"/><path d="M15 21 V38 H33 V21"/><path d="M21 38 V29 H27 V38"/>',
+  demande:'<path d="M14 26 H34 V40 H14 Z"/><path d="M14 26 L24 18 L34 26"/><circle cx="24" cy="13" r="5"/><path d="M24 8 L21 4 M24 8 L27 4"/>',
   mariage:'<circle cx="19" cy="29" r="9"/><circle cx="30" cy="29" r="9"/><path d="M24 8 L20 15 H28 Z"/>',
-  bebe:'<circle cx="24" cy="19" r="8"/><path d="M17 27 C17 36 31 36 31 27"/><circle cx="24" cy="19" r="2.5"/>',
+  lune:'<path d="M32 8 A17 17 0 1 0 40 30 A13.5 13.5 0 0 1 32 8 Z"/><path d="M36 10 l1.2 3 3 1.2 -3 1.2 L36 18.4 l-1.2-3 -3-1.2 3-1.2 Z"/>',
+  enfant:'<circle cx="24" cy="19" r="8"/><path d="M17 27 C17 36 31 36 31 27"/><circle cx="24" cy="19" r="2.5"/>',
   voyage:'<path d="M8 30 L40 14 L30 38 L24 30 Z"/><path d="M24 30 L40 14"/>',
   animal:'<ellipse cx="24" cy="31" rx="8" ry="6"/><circle cx="13" cy="22" r="3.4"/><circle cx="20" cy="16" r="3.4"/><circle cx="28" cy="16" r="3.4"/><circle cx="35" cy="22" r="3.4"/>',
   musique:'<path d="M19 36 V13 L36 9 V31"/><circle cx="14" cy="36" r="5"/><circle cx="31" cy="31" r="5"/>',
@@ -122,217 +104,305 @@ const ICONES = {
   photo:'<rect x="8" y="15" width="32" height="24" rx="3"/><circle cx="24" cy="27" r="7"/><path d="M17 15 L20 10 H28 L31 15"/>',
   libre:'<path d="M24 8 L29 19 L41 20 L32 28 L35 40 L24 33 L13 40 L16 28 L7 20 L19 19 Z"/>'
 };
+// id, libellé du bouton, titre par défaut, champs [clé, libellé, exemple]
 const TYPES = [
-  ['accroche','Accroche'],
-  ['rencontre','La rencontre'],['baiser','Premier baiser'],['emmenagement','Emménagement'],
-  ['mariage','Mariage'],['bebe','Bébé'],['voyage','Voyage'],['animal','Animal'],
-  ['musique','Notre musique'],['film','Notre film'],['phrase','Phrase culte'],
-  ['lieu','Notre lieu'],['photo','Photo'],['libre','Libre']
+  ['accroche','Notre Histoire','Notre Histoire',[['titre','Titre de la tuile','Notre Histoire'],['texte','Prénoms','Emma et Lucas']]],
+  ['rencontre','la rencontre','La rencontre',[['titre','Titre de la tuile',''],['date','date','14/02/2019'],['texte','lieu','']]],
+  ['baiser','1er baiser','1er baiser',[['titre','Titre de la tuile',''],['date','date',''],['texte','lieu','']]],
+  ['emmenagement','Emménagement','Emménagement',[['titre','Titre de la tuile',''],['date','date','03/03/2014'],['texte','lieu','Vernouillet']]],
+  ['demande','la demande','La demande',[['titre','Titre de la tuile',''],['date','date',''],['texte','lieu','']]],
+  ['mariage','mariage','Mariage',[['titre','Titre de la tuile',''],['date','date',''],['texte','lieu','']]],
+  ['lune','lune de miel','Lune de miel',[['titre','Titre de la tuile',''],['date','date',''],['texte','lieu','']]],
+  ['enfant','enfant','Enfant',[['titre','Titre de la tuile',''],['date','date de naissance',''],['texte','prénom','']]],
+  ['voyage','1er voyage','1er voyage',[['titre','Titre de la tuile',''],['date','date',''],['texte','destination','']]],
+  ['musique','notre musique','',[['titre','Titre de la musique',''],['texte','artiste','']]],
+  ['film','notre film','',[['titre','Titre du film',''],['date','année','']]],
+  ['phrase','phrase culte','',[['titre','Phrase culte','Toujours et pour toujours'],['texte','petit texte','']]],
+  ['animal','animal','Animal',[['titre','Titre de la tuile',''],['date','date',''],['texte','prénom','']]],
+  ['lieu','notre lieu','Notre lieu',[['titre','Titre de la tuile',''],['date','date',''],['texte','lieu','']]],
+  ['photo','photo','',[['titre','Titre de la tuile',''],['texte','petit texte','']]],
+  ['libre','libre','',[['titre','Titre de la tuile',''],['date','date',''],['texte','petit texte','']]]
 ];
-let tuiles = [
-  {type:'accroche',titre:'Notre Histoire',date:'',texte:''}
-];
-let sel = 0;
+const TYPE = {}; TYPES.forEach(t => TYPE[t[0]] = t);
+let tuiles = [{type:'accroche',titre:'Notre Histoire',date:'',texte:''}];
 const $ = id => document.getElementById(id);
+function echapper(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
-function idSpotify(url){
-  const m = (url||'').match(/track\/([A-Za-z0-9]+)/) || (url||'').match(/spotify:track:([A-Za-z0-9]+)/);
-  return m ? m[1] : null;
-}
-function codeSpotify(url){
-  const id = idSpotify(url);
-  return id ? 'https://scannables.scdn.co/uri/plain/jpeg/FFFFFF/black/640/spotify:track:'+id : null;
+function htmlTuile(t){
+  if(t.type==='photo' && t.photo)
+    return '<img class="photo" src="'+t.photo+'" style="transform:scale('+(t.zoom||1)+') translate('+(t.dx||0)+'%,'+(t.dy||0)+'%)">';
+  let html = '';
+  if(t.type==='film'){
+    const trous = '<i></i>'.repeat(6);
+    html += '<div class="pellicule gauche">'+trous+'</div><div class="pellicule droite">'+trous+'</div>';
+  }
+  html += '<svg class="icone" viewBox="0 0 48 48">'+ICONES[t.type]+'</svg>';
+  html += '<div class="titre">'+echapper(t.titre)+'</div>';
+  if(t.date) html += '<div class="date">'+echapper(t.date)+'</div>';
+  if(t.texte) html += '<div class="texte">'+echapper(t.texte)+'</div>';
+  if(t.type==='musique') html += '<div style="width:86%;margin-top:8px">'
+    + '<div style="height:4px;background:#c8ab7d;border-radius:2px;position:relative">'
+    + '<div style="position:absolute;left:0;top:0;height:4px;width:38%;background:#5d3f22;border-radius:2px"></div>'
+    + '<div style="position:absolute;left:38%;top:-4px;width:11px;height:11px;border-radius:50%;background:#5d3f22;transform:translateX(-5px)"></div></div>'
+    + '<svg viewBox="0 0 120 30" style="width:92px;margin-top:6px;fill:#5d3f22">'
+    + '<path d="M22 8 v14 h-3 V8 Z M38 8 L24 15 L38 22 Z"/>'
+    + '<circle cx="60" cy="15" r="13" fill="none" stroke="#5d3f22" stroke-width="2.4"/><path d="M56 9 L67 15 L56 21 Z"/>'
+    + '<path d="M98 8 v14 h3 V8 Z M82 8 L96 15 L82 22 Z"/></svg></div>';
+  return html;
 }
 
 function rendre(){
-  const frise = $('frise'); frise.innerHTML = '';
-  tuiles.forEach((t,i)=>{
-    const d = document.createElement('div');
-    d.className = 'tuile' + (t.type==='film' ? ' film' : '') + (i===sel ? ' sel' : '');
-    if(t.type==='photo' && t.photo){
-      d.innerHTML = '<img class="photo" src="'+t.photo+'" style="transform:scale('+(t.zoom||1)+') translate('+(t.dx||0)+'%,'+(t.dy||0)+'%)">';
-    } else {
-      let html = '';
-      if(t.type==='film'){
-        const trous = '<i></i>'.repeat(6);
-        html += '<div class="pellicule gauche">'+trous+'</div><div class="pellicule droite">'+trous+'</div>';
-      }
-      html += '<svg class="icone" viewBox="0 0 48 48">'+ICONES[t.type]+'</svg>';
-      html += '<div class="titre">'+(t.titre||'')+'</div>';
-      if(t.date) html += '<div class="date">'+t.date+'</div>';
-      if(t.texte) html += '<div class="texte">'+t.texte+'</div>';
-      if(t.type==='musique') html += '<div style="width:86%;margin-top:10px">'
-        + '<div style="height:4px;background:#c8ab7d;border-radius:2px;position:relative">'
-        + '<div style="position:absolute;left:0;top:0;height:4px;width:38%;background:#5d3f22;border-radius:2px"></div>'
-        + '<div style="position:absolute;left:38%;top:-4px;width:12px;height:12px;border-radius:50%;background:#5d3f22;transform:translateX(-6px)"></div></div>'
-        + '<svg viewBox="0 0 120 30" style="width:104px;margin-top:8px;fill:#5d3f22">'
-        + '<path d="M22 8 v14 h-3 V8 Z M38 8 L24 15 L38 22 Z"/>'
-        + '<circle cx="60" cy="15" r="13" fill="none" stroke="#5d3f22" stroke-width="2.4"/><path d="M56 9 L67 15 L56 21 Z"/>'
-        + '<path d="M98 8 v14 h3 V8 Z M82 8 L96 15 L82 22 Z"/></svg></div>';
-      d.innerHTML = html;
-    }
-    d.onclick = ()=>{ sel=i; rendre(); };
-    frise.appendChild(d);
+  const zoneTypes = $('types'); zoneTypes.innerHTML = '';
+  TYPES.forEach(([id, libelle, titreDefaut]) => {
+    const b = document.createElement('button');
+    b.className = 'type-btn'; b.innerHTML = '<b>+</b>' + echapper(libelle);
+    b.onclick = () => {
+      tuiles.push({type:id, titre:titreDefaut, date:'', texte:''});
+      rendre();
+      const cartes = document.querySelectorAll('.carte');
+      cartes[cartes.length-1].scrollIntoView({behavior:'smooth', block:'center'});
+    };
+    zoneTypes.appendChild(b);
   });
-  const plus = document.createElement('button');
-  plus.className='ajout'; plus.textContent='+'; plus.title='Ajouter une tuile';
-  plus.onclick = ()=>{ tuiles.push({type:'libre',titre:'',date:'',texte:''}); sel=tuiles.length-1; rendre(); };
-  frise.appendChild(plus);
-  $('compteur').textContent = tuiles.length + ' tuile(s) de 10 × 10 cm.';
-  remplirEditeur();
+
+  $('compteur').textContent = tuiles.length + (tuiles.length > 1 ? ' tuiles' : ' tuile');
+  const zone = $('cartes'); zone.innerHTML = '';
+  tuiles.forEach((t, i) => {
+    const carte = document.createElement('div'); carte.className = 'carte';
+    const apercu = document.createElement('div'); apercu.className = 'tuile'; apercu.innerHTML = htmlTuile(t);
+    carte.appendChild(apercu);
+
+    const champs = document.createElement('div'); champs.className = 'champs';
+    TYPE[t.type][3].forEach(([cle, libelle, exemple]) => {
+      const lab = document.createElement('label'); lab.textContent = libelle; champs.appendChild(lab);
+      const inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = 50;
+      inp.value = t[cle] || ''; inp.placeholder = exemple || '';
+      inp.addEventListener('input', () => { t[cle] = inp.value; apercu.innerHTML = htmlTuile(t); });
+      champs.appendChild(inp);
+    });
+    if(t.type === 'musique') champs.appendChild(blocRechercheMusique(t, apercu, champs));
+    if(t.type === 'film') champs.appendChild(blocRechercheFilm(t, apercu, champs));
+    if(t.type === 'photo') champs.appendChild(blocPhoto(t, apercu));
+    carte.appendChild(champs);
+
+    const actions = document.createElement('div'); actions.className = 'actions';
+    const haut = document.createElement('button'); haut.textContent = '↑'; haut.title = 'Monter';
+    haut.disabled = i === 0;
+    haut.onclick = () => { [tuiles[i-1], tuiles[i]] = [tuiles[i], tuiles[i-1]]; rendre(); };
+    const bas = document.createElement('button'); bas.textContent = '↓'; bas.title = 'Descendre';
+    bas.disabled = i === tuiles.length - 1;
+    bas.onclick = () => { [tuiles[i+1], tuiles[i]] = [tuiles[i], tuiles[i+1]]; rendre(); };
+    const suppr = document.createElement('button'); suppr.textContent = '×'; suppr.className = 'suppr'; suppr.title = 'Supprimer la tuile';
+    suppr.disabled = tuiles.length === 1;
+    suppr.onclick = () => { tuiles.splice(i, 1); rendre(); };
+    const dl = document.createElement('button'); dl.textContent = '⤓'; dl.className = 'telecharger'; dl.title = 'Télécharger cette tuile (SVG laser)';
+    dl.onclick = () => telecharger(nomFichier(t, i), svgTuile(t), 'image/svg+xml');
+    actions.append(haut, bas, suppr, dl);
+    carte.appendChild(actions);
+    zone.appendChild(carte);
+  });
 }
 
-function remplirEditeur(){
-  const t = tuiles[sel]; if(!t) return;
-  const zone = $('types'); zone.innerHTML='';
-  TYPES.forEach(([id,nom])=>{
-    const b=document.createElement('button'); b.textContent=nom;
-    if(t.type===id) b.className='actif';
-    b.onclick=()=>{ t.type=id; rendre(); };
-    zone.appendChild(b);
-  });
-  $('f-titre').value=t.titre||''; $('f-date').value=t.date||''; $('f-texte').value=t.texte||'';
-  $('f-texte').placeholder = t.type==='accroche' ? 'Les prénoms, ex. Emma & Lucas' : 'Le lieu, un mot doux...';
-  $('bloc-photo').style.display = t.type==='photo' ? '' : 'none';
-  $('bloc-musique').style.display = t.type==='musique' ? '' : 'none';
-  $('bloc-film').style.display = t.type==='film' ? '' : 'none';
-  
-  const rec=$('recadrage');
-  if(t.type==='photo' && t.photo){
-    rec.style.display='block';
-    const img=$('photo-img'); img.src=t.photo;
-    img.onload=()=>placerPhoto();
-    $('f-zoom').value=t.zoom||1;
-  } else rec.style.display='none';
+function nomFichier(t, i){
+  const base = (t.titre || TYPE[t.type][1]).toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  return 'tuile-' + (i+1) + '-' + (base || t.type) + '.svg';
 }
-function placerPhoto(){
-  const t=tuiles[sel], img=$('photo-img'), rec=$('recadrage');
-  const z=t.zoom||1, base=Math.max(260/img.naturalWidth,260/img.naturalHeight)*z;
-  img.style.width=(img.naturalWidth*base)+'px'; img.style.height=(img.naturalHeight*base)+'px';
-  img.style.left=((260-img.naturalWidth*base)/2 + (t.dx||0)*2.6)+'px';
-  img.style.top=((260-img.naturalHeight*base)/2 + (t.dy||0)*2.6)+'px';
+function telecharger(nom, contenu, type){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([contenu], {type:type}));
+  a.download = nom; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
-['titre','date','texte'].forEach(champ=>{
-  $('f-'+champ).addEventListener('input',e=>{ tuiles[sel][champ]=e.target.value; rendreSansEditeur(); });
-});
-function rendreSansEditeur(){
-  const actif=document.activeElement.id, val=document.activeElement.value, pos=document.activeElement.selectionStart;
-  rendre();
-  const el=$(actif); if(el){ el.focus(); el.setSelectionRange(pos,pos); }
-}
-$('f-photo').addEventListener('change',e=>{
-  const f=e.target.files[0]; if(!f) return;
-  const r=new FileReader();
-  r.onload=()=>{ const t=tuiles[sel]; t.photo=r.result; t.zoom=1; t.dx=0; t.dy=0; rendre(); };
-  r.readAsDataURL(f);
-});
-$('f-zoom').addEventListener('input',e=>{ tuiles[sel].zoom=parseFloat(e.target.value); placerPhoto(); rendreTuilesSeules(); });
-function rendreTuilesSeules(){ const s=sel; rendre(); sel=s; }
-let glisse=null;
-$('recadrage').addEventListener('pointerdown',e=>{ glisse={x:e.clientX,y:e.clientY,dx:tuiles[sel].dx||0,dy:tuiles[sel].dy||0}; });
-window.addEventListener('pointermove',e=>{
-  if(!glisse) return;
-  tuiles[sel].dx=glisse.dx+(e.clientX-glisse.x)/2.6;
-  tuiles[sel].dy=glisse.dy+(e.clientY-glisse.y)/2.6;
-  placerPhoto();
-});
-window.addEventListener('pointerup',()=>{ if(glisse){ glisse=null; rendre(); } });
-$('gauche').onclick=()=>{ if(sel>0){ [tuiles[sel-1],tuiles[sel]]=[tuiles[sel],tuiles[sel-1]]; sel--; rendre(); } };
-$('droite').onclick=()=>{ if(sel<tuiles.length-1){ [tuiles[sel+1],tuiles[sel]]=[tuiles[sel],tuiles[sel+1]]; sel++; rendre(); } };
-$('supprimer').onclick=()=>{ if(tuiles.length>1){ tuiles.splice(sel,1); sel=Math.max(0,sel-1); rendre(); } };
 
-function echapper(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
-$('exporter').onclick=()=>{
-  const parLigne=Math.min(tuiles.length,5), lignes=Math.ceil(tuiles.length/parLigne);
-  let svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+(parLigne*100)+'mm" height="'+(lignes*100)+'mm" viewBox="0 0 '+(parLigne*100)+' '+(lignes*100)+'">';
-  tuiles.forEach((t,i)=>{
-    const x=(i%parLigne)*100, y=Math.floor(i/parLigne)*100;
-    svg+='<g transform="translate('+x+','+y+')">';
-    svg+='<rect x="0.5" y="0.5" width="99" height="99" fill="none" stroke="#ff0000" stroke-width="0.3"/>';
-    if(t.type==='photo' && t.photo){
-      svg+='<image href="'+t.photo+'" x="0" y="0" width="100" height="100" preserveAspectRatio="xMidYMid slice"/>';
-    } else {
-      if(t.type==='film'){
-        [0,88].forEach(bx=>{
-          svg+='<rect x="'+bx+'" y="0" width="12" height="100" fill="#000"/>';
-          for(let k=0;k<6;k++) svg+='<rect x="'+(bx+3)+'" y="'+(5+k*16)+'" width="6" height="8" rx="1" fill="#fff"/>';
-        });
-      }
-      svg+='<g transform="translate(32,14) scale(0.75)" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">'+ICONES[t.type]+'</g>';
-      svg+='<text x="50" y="62" text-anchor="middle" font-family="Georgia" font-size="8" fill="#000">'+echapper(t.titre)+'</text>';
-      if(t.date) svg+='<text x="50" y="72" text-anchor="middle" font-family="Georgia" font-size="6" letter-spacing="2" fill="#000">'+echapper(t.date)+'</text>';
-      if(t.texte) svg+='<text x="50" y="81" text-anchor="middle" font-family="Georgia" font-style="italic" font-size="6" fill="#000">'+echapper(t.texte)+'</text>';
-      if(t.type==='musique'){
-        svg+='<rect x="14" y="86" width="72" height="1.6" rx="0.8" fill="#000" opacity="0.35"/>';
-        svg+='<rect x="14" y="86" width="27" height="1.6" rx="0.8" fill="#000"/>';
-        svg+='<circle cx="41" cy="86.8" r="2.6" fill="#000"/>';
-        svg+='<g fill="#000"><path d="M30 92 v6 h-1.4 v-6 Z M37 92 L31 95 L37 98 Z"/>';
-        svg+='<circle cx="50" cy="95" r="4.6" fill="none" stroke="#000" stroke-width="1"/><path d="M48.4 92.6 L52.6 95 L48.4 97.4 Z"/>';
-        svg+='<path d="M70 92 v6 h1.4 v-6 Z M63 92 L69 95 L63 98 Z"/></g>';
-      }
+// --- SVG laser d'une tuile, 100 x 100 mm ---
+function svgTuile(t){
+  let svg = '<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="100mm" viewBox="0 0 100 100">';
+  svg += '<rect x="0.5" y="0.5" width="99" height="99" fill="none" stroke="#ff0000" stroke-width="0.3"/>';
+  if(t.type === 'photo' && t.photo){
+    svg += '<image href="' + t.photo + '" x="0" y="0" width="100" height="100" preserveAspectRatio="xMidYMid slice"/>';
+    if(t.titre) svg += '<text x="50" y="90" text-anchor="middle" font-family="Georgia" font-size="7" fill="#000">' + echapper(t.titre) + '</text>';
+  } else {
+    if(t.type === 'film'){
+      [0, 88].forEach(bx => {
+        svg += '<rect x="' + bx + '" y="0" width="12" height="100" fill="#000"/>';
+        for(let k = 0; k < 6; k++) svg += '<rect x="' + (bx+3) + '" y="' + (5+k*16) + '" width="6" height="8" rx="1" fill="#fff"/>';
+      });
     }
-    svg+='</g>';
+    svg += '<g transform="translate(32,14) scale(0.75)" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' + ICONES[t.type] + '</g>';
+    svg += '<text x="50" y="62" text-anchor="middle" font-family="Georgia" font-size="8" fill="#000">' + echapper(t.titre) + '</text>';
+    if(t.date) svg += '<text x="50" y="72" text-anchor="middle" font-family="Georgia" font-size="6" letter-spacing="2" fill="#000">' + echapper(t.date) + '</text>';
+    if(t.texte) svg += '<text x="50" y="81" text-anchor="middle" font-family="Georgia" font-style="italic" font-size="6" fill="#000">' + echapper(t.texte) + '</text>';
+    if(t.type === 'musique'){
+      svg += '<rect x="14" y="86" width="72" height="1.6" rx="0.8" fill="#000" opacity="0.35"/>';
+      svg += '<rect x="14" y="86" width="27" height="1.6" rx="0.8" fill="#000"/>';
+      svg += '<circle cx="41" cy="86.8" r="2.6" fill="#000"/>';
+      svg += '<g fill="#000"><path d="M30 92 v6 h-1.4 v-6 Z M37 92 L31 95 L37 98 Z"/>';
+      svg += '<circle cx="50" cy="95" r="4.6" fill="none" stroke="#000" stroke-width="1"/><path d="M48.4 92.6 L52.6 95 L48.4 97.4 Z"/>';
+      svg += '<path d="M70 92 v6 h1.4 v-6 Z M63 92 L69 95 L63 98 Z"/></g>';
+    }
+  }
+  return svg + '</svg>';
+}
+
+// --- Zip sans compression, généré dans le navigateur ---
+const TABLE_CRC = (() => {
+  const table = [];
+  for(let n = 0; n < 256; n++){
+    let c = n;
+    for(let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    table[n] = c >>> 0;
+  }
+  return table;
+})();
+function crc32(octets){
+  let c = 0xFFFFFFFF;
+  for(let i = 0; i < octets.length; i++) c = TABLE_CRC[(c ^ octets[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+function creerZip(fichiers){
+  const encodeur = new TextEncoder();
+  const morceaux = [], central = [];
+  let offset = 0;
+  fichiers.forEach(f => {
+    const nom = encodeur.encode(f.nom), donnees = encodeur.encode(f.contenu), crc = crc32(donnees);
+    const entete = new DataView(new ArrayBuffer(30));
+    entete.setUint32(0, 0x04034b50, true); entete.setUint16(4, 20, true);
+    entete.setUint16(6, 0x0800, true); // noms en UTF-8
+    entete.setUint32(14, crc, true);
+    entete.setUint32(18, donnees.length, true); entete.setUint32(22, donnees.length, true);
+    entete.setUint16(26, nom.length, true);
+    morceaux.push(new Uint8Array(entete.buffer), nom, donnees);
+    const cen = new DataView(new ArrayBuffer(46));
+    cen.setUint32(0, 0x02014b50, true); cen.setUint16(4, 20, true); cen.setUint16(6, 20, true);
+    cen.setUint16(8, 0x0800, true);
+    cen.setUint32(16, crc, true);
+    cen.setUint32(20, donnees.length, true); cen.setUint32(24, donnees.length, true);
+    cen.setUint16(28, nom.length, true);
+    cen.setUint32(42, offset, true);
+    central.push(new Uint8Array(cen.buffer), nom);
+    offset += 30 + nom.length + donnees.length;
   });
-  svg+='</svg>';
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));
-  a.download='notre-histoire.svg'; a.click();
+  const tailleCentral = central.reduce((s, m) => s + m.length, 0);
+  const fin = new DataView(new ArrayBuffer(22));
+  fin.setUint32(0, 0x06054b50, true);
+  fin.setUint16(8, fichiers.length, true); fin.setUint16(10, fichiers.length, true);
+  fin.setUint32(12, tailleCentral, true); fin.setUint32(16, offset, true);
+  return new Blob([...morceaux, ...central, new Uint8Array(fin.buffer)], {type:'application/zip'});
+}
+$('zip').onclick = () => {
+  const fichiers = tuiles.map((t, i) => ({nom: nomFichier(t, i), contenu: svgTuile(t)}));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(creerZip(fichiers));
+  a.download = 'notre-histoire-tuiles.zip'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 };
+
+// --- Photo : envoi, recadrage, zoom ---
+function blocPhoto(t, apercu){
+  const bloc = document.createElement('div');
+  const lab = document.createElement('label'); lab.textContent = 'Photo (imprimée en couleur sur le bois)';
+  const fichier = document.createElement('input'); fichier.type = 'file'; fichier.accept = 'image/*';
+  const rec = document.createElement('div'); rec.className = 'recadrage';
+  const img = document.createElement('img'); rec.appendChild(img);
+  const labZoom = document.createElement('label'); labZoom.textContent = 'Zoom';
+  const zoom = document.createElement('input'); zoom.type = 'range'; zoom.min = 1; zoom.max = 3; zoom.step = 0.01; zoom.value = t.zoom || 1;
+  const aide = document.createElement('p'); aide.className = 'aide'; aide.textContent = 'Glissez la photo pour la recadrer dans la tuile.';
+  bloc.append(lab, fichier, rec, labZoom, zoom, aide);
+  function placer(){
+    if(!img.naturalWidth) return;
+    const base = Math.max(220/img.naturalWidth, 220/img.naturalHeight) * (t.zoom || 1);
+    img.style.width = (img.naturalWidth*base) + 'px'; img.style.height = (img.naturalHeight*base) + 'px';
+    img.style.left = ((220 - img.naturalWidth*base)/2 + (t.dx||0)*2.2) + 'px';
+    img.style.top = ((220 - img.naturalHeight*base)/2 + (t.dy||0)*2.2) + 'px';
+  }
+  if(t.photo){ rec.style.display = 'block'; img.src = t.photo; img.onload = placer; }
+  fichier.addEventListener('change', e => {
+    const f = e.target.files[0]; if(!f) return;
+    const r = new FileReader();
+    r.onload = () => { t.photo = r.result; t.zoom = 1; t.dx = 0; t.dy = 0; zoom.value = 1;
+      rec.style.display = 'block'; img.src = t.photo; img.onload = placer; apercu.innerHTML = htmlTuile(t); };
+    r.readAsDataURL(f);
+  });
+  zoom.addEventListener('input', () => { t.zoom = parseFloat(zoom.value); placer(); apercu.innerHTML = htmlTuile(t); });
+  let glisse = null;
+  rec.addEventListener('pointerdown', e => { glisse = {x:e.clientX, y:e.clientY, dx:t.dx||0, dy:t.dy||0}; });
+  window.addEventListener('pointermove', e => {
+    if(!glisse) return;
+    t.dx = glisse.dx + (e.clientX - glisse.x)/2.2;
+    t.dy = glisse.dy + (e.clientY - glisse.y)/2.2;
+    placer(); apercu.innerHTML = htmlTuile(t);
+  });
+  window.addEventListener('pointerup', () => { glisse = null; });
+  return bloc;
+}
+
 // --- Recherche musique : API publique Deezer, directe, sans configuration ---
 let lecteur = null;
 function chercherDeezer(requete){
   return new Promise((resolve, reject) => {
     const cb = 'deezerCb' + Date.now();
-    window[cb] = donnees => { delete window[cb]; script.remove(); resolve(donnees.data || []); };
     const script = document.createElement('script');
-    script.src = 'https://api.deezer.com/search?limit=6&output=jsonp&callback=' + cb
-      + '&q=' + encodeURIComponent(requete);
+    window[cb] = donnees => { delete window[cb]; script.remove(); resolve(donnees.data || []); };
+    script.src = 'https://api.deezer.com/search?limit=6&output=jsonp&callback=' + cb + '&q=' + encodeURIComponent(requete);
     script.onerror = () => { delete window[cb]; reject(new Error('reseau')); };
     document.body.appendChild(script);
   });
 }
-$('chercher').onclick = async () => {
-  const requete = $('f-recherche').value.trim();
-  const zone = $('resultats');
-  if(!requete) return;
-  zone.innerHTML = '<p class="aide">Recherche en cours...</p>';
-  try{
-    const pistes = await chercherDeezer(requete);
-    if(!pistes.length){ zone.innerHTML = '<p class="aide">Aucun résultat, essayez avec le nom de l\'artiste.</p>'; return; }
-    zone.innerHTML = '';
-    pistes.forEach(piste => {
-      const r = { titre:piste.title, artiste:piste.artist ? piste.artist.name : '',
-        pochette:piste.album ? piste.album.cover_small : '', extrait:piste.preview || '' };
-      const ligne = document.createElement('div');
-      ligne.style.cssText = 'display:flex;gap:10px;align-items:center;margin:8px 0;background:#fffaf0;border:1px solid #c8ab7d;border-radius:8px;padding:8px';
-      ligne.innerHTML = (r.pochette ? '<img src="'+r.pochette+'" width="44" height="44" style="border-radius:4px">' : '')
-        + '<div style="flex:1"><strong>'+r.titre+'</strong><br><span class="aide">'+r.artiste+'</span></div>';
-      if(r.extrait){
-        const ecouter = document.createElement('button');
-        ecouter.className = 'action secondaire'; ecouter.textContent = '▶ Extrait';
-        ecouter.onclick = () => { if(lecteur) lecteur.pause(); lecteur = new Audio(r.extrait); lecteur.play(); };
-        ligne.appendChild(ecouter);
-      }
-      const valider = document.createElement('button');
-      valider.className = 'action'; valider.textContent = 'Valider';
-      valider.onclick = () => {
-        if(lecteur) lecteur.pause();
-        tuiles[sel].titre = r.titre;
-        tuiles[sel].texte = r.artiste;
-        zone.innerHTML = '<p class="aide">Morceau validé, il est sur la tuile.</p>';
-        rendre();
-      };
-      ligne.appendChild(valider);
-      zone.appendChild(ligne);
-    });
-  }catch(e){
-    zone.innerHTML = '<p class="aide">La recherche a échoué, vérifiez la connexion ou écrivez le titre et l\'artiste à la main.</p>';
-  }
-};
+function blocRechercheMusique(t, apercu, champs){
+  const bloc = document.createElement('div');
+  const lab = document.createElement('label'); lab.textContent = 'Chercher votre musique';
+  const inp = document.createElement('input'); inp.type = 'text'; inp.placeholder = 'Titre et artiste, ex. Perfect Ed Sheeran';
+  const bouton = document.createElement('button'); bouton.className = 'action'; bouton.textContent = 'Chercher';
+  const resultats = document.createElement('div');
+  const aide = document.createElement('p'); aide.className = 'aide';
+  aide.textContent = "Écoutez l'extrait, validez le bon morceau : le titre et l'artiste seront gravés sur la tuile, avec la barre de progression et les boutons de lecture.";
+  bloc.append(lab, inp, bouton, resultats, aide);
+  bouton.onclick = async () => {
+    const requete = inp.value.trim(); if(!requete) return;
+    resultats.innerHTML = '<p class="aide">Recherche en cours...</p>';
+    try{
+      const pistes = await chercherDeezer(requete);
+      if(!pistes.length){ resultats.innerHTML = '<p class="aide">Aucun résultat, essayez avec le nom de l\'artiste.</p>'; return; }
+      resultats.innerHTML = '';
+      pistes.forEach(piste => {
+        const r = {titre:piste.title, artiste:piste.artist ? piste.artist.name : '',
+          pochette:piste.album ? piste.album.cover_small : '', extrait:piste.preview || ''};
+        const ligne = document.createElement('div'); ligne.className = 'resultat';
+        ligne.innerHTML = (r.pochette ? '<img src="'+r.pochette+'" width="44" height="44" style="border-radius:4px">' : '')
+          + '<div style="flex:1"><strong>'+echapper(r.titre)+'</strong><br><span class="aide">'+echapper(r.artiste)+'</span></div>';
+        if(r.extrait){
+          const ecouter = document.createElement('button');
+          ecouter.className = 'action secondaire'; ecouter.textContent = '▶ Extrait';
+          ecouter.onclick = () => { if(lecteur) lecteur.pause(); lecteur = new Audio(r.extrait); lecteur.play(); };
+          ligne.appendChild(ecouter);
+        }
+        const valider = document.createElement('button');
+        valider.className = 'action'; valider.textContent = 'Valider';
+        valider.onclick = () => {
+          if(lecteur) lecteur.pause();
+          t.titre = r.titre; t.texte = r.artiste;
+          const entrees = champs.querySelectorAll('input[type=text]');
+          if(entrees[0]) entrees[0].value = t.titre;
+          if(entrees[1]) entrees[1].value = t.texte;
+          apercu.innerHTML = htmlTuile(t);
+          resultats.innerHTML = '<p class="aide">Morceau validé, il est sur la tuile.</p>';
+        };
+        ligne.appendChild(valider);
+        resultats.appendChild(ligne);
+      });
+    }catch(e){
+      resultats.innerHTML = '<p class="aide">La recherche a échoué, vérifiez la connexion ou écrivez le titre et l\'artiste à la main.</p>';
+    }
+  };
+  return bloc;
+}
+
 // --- Recherche film : Wikipédia FR, directe, sans configuration ---
 function chercherFilm(requete){
   return new Promise((resolve, reject) => {
     const cb = 'wikiCb' + Date.now();
+    const script = document.createElement('script');
     window[cb] = donnees => {
       delete window[cb]; script.remove();
       const pages = donnees.query && donnees.query.pages ? Object.values(donnees.query.pages) : [];
@@ -348,7 +418,6 @@ function chercherFilm(requete){
         };
       }).filter(f => f.annee || /film/i.test(f.resume)));
     };
-    const script = document.createElement('script');
     script.src = 'https://fr.wikipedia.org/w/api.php?action=query&format=json&generator=search'
       + '&gsrlimit=8&prop=pageimages|extracts&exintro=1&explaintext=1&pithumbsize=100'
       + '&callback=' + cb + '&gsrsearch=' + encodeURIComponent(requete + ' film');
@@ -356,37 +425,47 @@ function chercherFilm(requete){
     document.body.appendChild(script);
   });
 }
-$('chercher-film').onclick = async () => {
-  const requete = $('f-recherche-film').value.trim();
-  const zone = $('resultats-film');
-  if(!requete) return;
-  zone.innerHTML = '<p class="aide">Recherche en cours...</p>';
-  try{
-    const films = await chercherFilm(requete);
-    if(!films.length){ zone.innerHTML = '<p class="aide">Aucun résultat, vérifiez l\'orthographe du titre.</p>'; return; }
-    zone.innerHTML = '';
-    films.forEach(f => {
-      const ligne = document.createElement('div');
-      ligne.style.cssText = 'display:flex;gap:10px;align-items:center;margin:8px 0;background:#fffaf0;border:1px solid #c8ab7d;border-radius:8px;padding:8px';
-      ligne.innerHTML = (f.affiche ? '<img src="'+f.affiche+'" width="44" style="border-radius:4px">' : '')
-        + '<div style="flex:1"><strong>'+f.titre+'</strong> <span class="aide">'+f.annee+'</span>'
-        + '<br><span class="aide">'+f.resume+'...</span></div>';
-      const valider = document.createElement('button');
-      valider.className = 'action'; valider.textContent = 'Valider';
-      valider.onclick = () => {
-        tuiles[sel].titre = f.titre;
-        tuiles[sel].date = f.annee;
-        tuiles[sel].texte = '';
-        zone.innerHTML = '<p class="aide">Film validé, il est sur la tuile.</p>';
-        rendre();
-      };
-      ligne.appendChild(valider);
-      zone.appendChild(ligne);
-    });
-  }catch(e){
-    zone.innerHTML = '<p class="aide">La recherche a échoué, vérifiez la connexion ou écrivez le nom et l\'année à la main.</p>';
-  }
-};
+function blocRechercheFilm(t, apercu, champs){
+  const bloc = document.createElement('div');
+  const lab = document.createElement('label'); lab.textContent = 'Chercher votre film';
+  const inp = document.createElement('input'); inp.type = 'text'; inp.placeholder = 'Nom du film, ex. Amélie Poulain';
+  const bouton = document.createElement('button'); bouton.className = 'action'; bouton.textContent = 'Chercher';
+  const resultats = document.createElement('div');
+  const aide = document.createElement('p'); aide.className = 'aide';
+  aide.textContent = "Validez le bon film : le nom et l'année seront gravés sur la tuile.";
+  bloc.append(lab, inp, bouton, resultats, aide);
+  bouton.onclick = async () => {
+    const requete = inp.value.trim(); if(!requete) return;
+    resultats.innerHTML = '<p class="aide">Recherche en cours...</p>';
+    try{
+      const films = await chercherFilm(requete);
+      if(!films.length){ resultats.innerHTML = '<p class="aide">Aucun résultat, vérifiez l\'orthographe du titre.</p>'; return; }
+      resultats.innerHTML = '';
+      films.forEach(f => {
+        const ligne = document.createElement('div'); ligne.className = 'resultat';
+        ligne.innerHTML = (f.affiche ? '<img src="'+f.affiche+'" width="44" style="border-radius:4px">' : '')
+          + '<div style="flex:1"><strong>'+echapper(f.titre)+'</strong> <span class="aide">'+echapper(f.annee)+'</span>'
+          + '<br><span class="aide">'+echapper(f.resume)+'...</span></div>';
+        const valider = document.createElement('button');
+        valider.className = 'action'; valider.textContent = 'Valider';
+        valider.onclick = () => {
+          t.titre = f.titre; t.date = f.annee;
+          const entrees = champs.querySelectorAll('input[type=text]');
+          if(entrees[0]) entrees[0].value = t.titre;
+          if(entrees[1]) entrees[1].value = t.date;
+          apercu.innerHTML = htmlTuile(t);
+          resultats.innerHTML = '<p class="aide">Film validé, il est sur la tuile.</p>';
+        };
+        ligne.appendChild(valider);
+        resultats.appendChild(ligne);
+      });
+    }catch(e){
+      resultats.innerHTML = '<p class="aide">La recherche a échoué, vérifiez la connexion ou écrivez le nom et l\'année à la main.</p>';
+    }
+  };
+  return bloc;
+}
+
 rendre();
 </script>
 </body>
