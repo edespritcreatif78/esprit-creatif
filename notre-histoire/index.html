@@ -439,10 +439,10 @@ function svgTuile(t){
 function renduAssemble(){
   const mur = document.getElementById('mur');
   const n = tuiles.length;
-  const cols = n <= 3 ? n : n <= 6 ? 3 : n <= 12 ? 4 : 5;
+  const cols = 1;
   const rows = Math.ceil(n / cols);
   const ESP = 14;
-  const T = Math.max(86, Math.min(158, ((mur.clientWidth || 460) - 40 - (cols - 1) * ESP) / cols));
+  const T = Math.max(120, Math.min(230, (mur.clientWidth || 460) - 90));
   const echelle = T / 190;
   const larg = cols * T + (cols - 1) * ESP, haut = rows * T + (rows - 1) * ESP;
   let html = '<div class="assemble" style="width:' + larg + 'px;height:' + haut + 'px">';
