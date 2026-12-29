@@ -241,7 +241,6 @@ function htmlTuile(t){
     const trous = '<i></i>'.repeat(6);
     html += '<div class="pellicule gauche">'+trous+'</div><div class="pellicule droite">'+trous+'</div>';
   }
-  if(t.type !== 'accroche') html += '<img class="icone" src="'+iconeChoix(t)+'" alt="">';
   if(t.type === 'accroche'){
     const tailleTitre = Math.max(13, Math.min(22, 252 / Math.max(8, (t.titre||'').length)));
     const taillePrenoms = Math.max(12, Math.min(19, 242 / Math.max(8, (t.texte||'').length)));
@@ -251,7 +250,8 @@ function htmlTuile(t){
   }
   const lt = (t.titre||'').length;
   const taille = lt <= 14 ? 21 : lt <= 22 ? 18.5 : lt <= 34 ? 16 : 14;
-  html += '<div class="titre" style="font-size:'+taille+'px">'+echapper(t.titre)+'</div>';
+  html += '<div class="titre" style="font-size:'+taille+'px;margin:0 0 4px">'+echapper(t.titre)+'</div>';
+  html += '<img class="icone" src="'+iconeChoix(t)+'" alt="">';
   if(t.date) html += '<div class="date">'+echapper(t.date)+'</div>';
   if(t.texte) html += '<div class="texte">'+echapper(t.texte)+'</div>';
   if(t.type==='musique') html += '<div style="width:86%;margin-top:8px">'
@@ -385,19 +385,20 @@ function svgTuile(t){
       if(t.texte) svg += '<text x="50" y="90" text-anchor="middle" font-family="adelia" font-size="' + tailleP + '" fill="#000">' + echapper(t.texte) + '</text>';
       return svg + '</svg>';
     }
-    svg += '<image href="' + iconeChoix(t) + '" x="27" y="6" width="46" height="46" preserveAspectRatio="xMidYMid meet"/>';
+    svg += '<image href="' + iconeChoix(t) + '" x="29" y="30" width="42" height="42" preserveAspectRatio="xMidYMid meet"/>';
     const largeurUtile = t.type === 'film' ? 66 : 88;
     let tailleTitre = 8, lignesTitre = decouper(t.titre || '', largeurUtile, tailleTitre);
     while(lignesTitre.length > 2 && tailleTitre > 4.6){
       tailleTitre -= 0.6;
       lignesTitre = decouper(t.titre || '', largeurUtile, tailleTitre);
     }
-    let yTexte = 56;
+    let yTexte = 17;
     lignesTitre.forEach(ligne => {
       svg += '<text x="50" y="' + yTexte + '" text-anchor="middle" font-family="adelia" font-size="' + tailleTitre + '" fill="#000">' + echapper(ligne) + '</text>';
       yTexte += tailleTitre * 1.25;
     });
-    if(t.date){ svg += '<text x="50" y="' + (yTexte + 3) + '" text-anchor="middle" font-family="adelia" font-size="6" letter-spacing="2" fill="#000">' + echapper(t.date) + '</text>'; yTexte += 10; }
+    yTexte = Math.max(yTexte, 76);
+    if(t.date){ svg += '<text x="50" y="' + (yTexte + 3) + '" text-anchor="middle" font-family="adelia" font-size="6" letter-spacing="2" fill="#000">' + echapper(t.date) + '</text>'; yTexte += 9; }
     if(t.texte){
       decouper(t.texte, largeurUtile, t.type === 'libre' ? 5.4 : 6).slice(0, t.type === 'libre' ? 4 : 2).forEach(ligne => {
         svg += '<text x="50" y="' + (yTexte + 3) + '" text-anchor="middle" font-family="adelia" font-size="6" fill="#000">' + echapper(ligne) + '</text>';
