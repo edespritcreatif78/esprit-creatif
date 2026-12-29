@@ -405,7 +405,7 @@ function telecharger(nom, contenu, type){
 
 // Découpe un texte en lignes tenant dans la largeur utile (mm) à la taille donnée
 function decouper(texte, largeurMm, taille){
-  const maxCaracteres = Math.max(6, Math.floor(largeurMm / (taille * 0.60)));
+  const maxCaracteres = Math.max(6, Math.floor(largeurMm / (taille * 0.72)));
   const mots = (texte || '').split(/\s+/).filter(Boolean);
   const lignes = []; let ligne = '';
   mots.forEach(mot => {
