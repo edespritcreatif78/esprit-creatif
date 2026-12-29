@@ -447,7 +447,7 @@ function renduAssemble(){
   tuiles.forEach((t, i) => {
     const c = i % cols, r = Math.floor(i / cols);
     const x = c * (T + ESP), y = r * (T + ESP);
-    if(c < cols - 1 && i + 1 < n){ anneau(x + T - trou + ESP / 2 + trou - trou, y + trou); anneau(x + T + ESP / 2, y + T - trou); }
+    if(c < cols - 1 && i + 1 < n){ anneau(x + T + ESP / 2, y + trou); anneau(x + T + ESP / 2, y + T - trou); }
     if(r < rows - 1 && i + cols < n){ anneau(x + trou, y + T + ESP / 2); anneau(x + T - trou, y + T + ESP / 2); }
   });
   mur.innerHTML = html + '</div>';
