@@ -31,7 +31,8 @@
     box-shadow:inset 0 0 0 2px rgba(120,85,40,.30);
     display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:10px}
   .tuile img.icone{width:86px;height:86px;object-fit:contain}
-  .tuile .titre{font-size:18px;font-weight:600;margin-top:6px;color:#4a3018;word-break:break-word}
+  .tuile .titre{font-size:18px;font-weight:600;margin-top:6px;color:#4a3018;word-break:break-word;line-height:1.18}
+  .tuile.film{padding-left:36px;padding-right:36px}
   .tuile .date{font-size:14px;letter-spacing:1px;color:#7a5a33;margin-top:4px}
   .tuile .texte{font-size:14px;font-style:italic;color:#6b4a2b;margin-top:3px;word-break:break-word}
   .tuile img.photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -155,7 +156,9 @@ function htmlTuile(t){
     html += '<div class="pellicule gauche">'+trous+'</div><div class="pellicule droite">'+trous+'</div>';
   }
   html += '<img class="icone" src="'+ICONES_PNG[t.type]+'" alt="">';
-  html += '<div class="titre">'+echapper(t.titre)+'</div>';
+  const lt = (t.titre||'').length;
+  const taille = lt <= 14 ? 20 : lt <= 22 ? 17.5 : lt <= 34 ? 15 : 13;
+  html += '<div class="titre" style="font-size:'+taille+'px">'+echapper(t.titre)+'</div>';
   if(t.date) html += '<div class="date">'+echapper(t.date)+'</div>';
   if(t.texte) html += '<div class="texte">'+echapper(t.texte)+'</div>';
   if(t.type==='musique') html += '<div style="width:86%;margin-top:8px">'
@@ -187,7 +190,7 @@ function rendre(){
   const zone = $('cartes'); zone.innerHTML = '';
   tuiles.forEach((t, i) => {
     const carte = document.createElement('div'); carte.className = 'carte';
-    const apercu = document.createElement('div'); apercu.className = 'tuile'; apercu.innerHTML = htmlTuile(t);
+    const apercu = document.createElement('div'); apercu.className = 'tuile' + (t.type==='film' ? ' film' : ''); apercu.innerHTML = htmlTuile(t);
     carte.appendChild(apercu);
 
     const champs = document.createElement('div'); champs.className = 'champs';
@@ -233,6 +236,19 @@ function telecharger(nom, contenu, type){
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 
+// Découpe un texte en lignes tenant dans la largeur utile (mm) à la taille donnée
+function decouper(texte, largeurMm, taille){
+  const maxCaracteres = Math.max(6, Math.floor(largeurMm / (taille * 0.52)));
+  const mots = (texte || '').split(/\s+/).filter(Boolean);
+  const lignes = []; let ligne = '';
+  mots.forEach(mot => {
+    if(ligne && (ligne + ' ' + mot).length > maxCaracteres){ lignes.push(ligne); ligne = mot; }
+    else ligne = ligne ? ligne + ' ' + mot : mot;
+    while(ligne.length > maxCaracteres){ lignes.push(ligne.slice(0, maxCaracteres)); ligne = ligne.slice(maxCaracteres); }
+  });
+  if(ligne) lignes.push(ligne);
+  return lignes.length ? lignes : [''];
+}
 // --- SVG laser d'une tuile, 100 x 100 mm ---
 function svgTuile(t){
   let svg = '<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="100mm" viewBox="0 0 100 100">';
@@ -248,9 +264,24 @@ function svgTuile(t){
       });
     }
     svg += '<image href="' + ICONES_PNG[t.type] + '" x="27" y="6" width="46" height="46" preserveAspectRatio="xMidYMid meet"/>';
-    svg += '<text x="50" y="62" text-anchor="middle" font-family="Georgia" font-size="8" fill="#000">' + echapper(t.titre) + '</text>';
-    if(t.date) svg += '<text x="50" y="72" text-anchor="middle" font-family="Georgia" font-size="6" letter-spacing="2" fill="#000">' + echapper(t.date) + '</text>';
-    if(t.texte) svg += '<text x="50" y="81" text-anchor="middle" font-family="Georgia" font-style="italic" font-size="6" fill="#000">' + echapper(t.texte) + '</text>';
+    const largeurUtile = t.type === 'film' ? 66 : 88;
+    let tailleTitre = 8, lignesTitre = decouper(t.titre || '', largeurUtile, tailleTitre);
+    while(lignesTitre.length > 3 && tailleTitre > 4.6){
+      tailleTitre -= 0.6;
+      lignesTitre = decouper(t.titre || '', largeurUtile, tailleTitre);
+    }
+    let yTexte = 56;
+    lignesTitre.forEach(ligne => {
+      svg += '<text x="50" y="' + yTexte + '" text-anchor="middle" font-family="Georgia" font-size="' + tailleTitre + '" fill="#000">' + echapper(ligne) + '</text>';
+      yTexte += tailleTitre * 1.25;
+    });
+    if(t.date){ svg += '<text x="50" y="' + (yTexte + 3) + '" text-anchor="middle" font-family="Georgia" font-size="6" letter-spacing="2" fill="#000">' + echapper(t.date) + '</text>'; yTexte += 10; }
+    if(t.texte){
+      decouper(t.texte, largeurUtile, 6).slice(0, 2).forEach(ligne => {
+        svg += '<text x="50" y="' + (yTexte + 3) + '" text-anchor="middle" font-family="Georgia" font-style="italic" font-size="6" fill="#000">' + echapper(ligne) + '</text>';
+        yTexte += 7.5;
+      });
+    }
     if(t.type === 'musique'){
       svg += '<rect x="14" y="86" width="72" height="1.6" rx="0.8" fill="#000" opacity="0.35"/>';
       svg += '<rect x="14" y="86" width="27" height="1.6" rx="0.8" fill="#000"/>';
